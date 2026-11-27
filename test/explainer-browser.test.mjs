@@ -323,6 +323,41 @@ test('public system-theme mode starts with fresh storage and stable DOM identiti
   await browser.resetPage();const disabled=await inspectPublicHtml(browser,{artifactPath:file,width:1440,theme:'dark',themeControl:'system',javascript:false,keyboard:false});assert.equal(await pageValue(browser,'Boolean(window.artifactRan)'),false);assert.equal(disabled.fontReadiness.status,'loaded');assert.equal(disabled.measurementMethod.clipCoverage,'not-measured-script-disabled');assert.equal(disabled.measurementMethod.documentExtentMeasured,true);assert.equal(disabled.background,'rgb(23, 23, 23)');
  }finally{await browser.close();}
 });
+test('decision lists offer each item\'s options and copy every answer in one message',{skip:!chrome},async()=>{
+ const {renderExplainer}=await import('../archify/explainer/render.mjs');
+ const browser=new ChromeVisualBrowser(chrome);
+ try {
+  const doc=formalDocument();doc.meta.locale='zh-TW';
+  doc.panels[0].title='請決定';
+  doc.panels[0].blocks.push({id:'decisions',type:'list',checklist:true,items:['D1 偵測方式：每天拉取（推薦）／主機推回／每晚重建。','D2 跨語言回答：用提問語言回答（推薦）。','D3 是否先做增量工程','D4 核准分級：自動上線 / 真人核准']});
+  doc.panels[0].blocks.push({id:'todo',type:'list',checklist:true,items:['Check the cache','Check the log']});
+  const file=artifact('decisions',renderExplainer(doc,{sourceText:JSON.stringify(doc),preparedSources:{sources:{example:{title:'Example'}}}}));
+  await browser.resetPage();await inspectPublicHtml(browser,{artifactPath:file,width:1280,keyboard:false});
+  await pageValue(browser,`(()=>{window.written=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText(value){written.push(value);return Promise.resolve();}}});})()`);
+  const shape=await pageValue(browser,`(()=>{const lists=[...document.querySelectorAll('ul.checklist')];return {decide:lists.map(l=>l.classList.contains('decide-list')),options:[...lists[0].querySelectorAll('.decide-chips')].map(g=>[...g.children].map(c=>c.textContent)),recommended:[...lists[0].querySelectorAll('.decide-chip[data-recommended]')].map(c=>c.textContent),plain:lists[1].querySelectorAll('input[type=checkbox]:not([hidden])').length,buttons:document.querySelectorAll('.decide-copy').length,count:document.querySelector('.decide-count').textContent};})()`);
+  assert.deepEqual(shape.decide,[true,false],'only the list whose items all carry IDs becomes a decision list');
+  assert.deepEqual(shape.options,[['每天拉取（推薦）','主機推回','每晚重建'],['照推薦','不同意'],['是','否'],['自動上線','真人核准']]);
+  assert.deepEqual(shape.recommended,['每天拉取（推薦）','照推薦']);
+  assert.equal(shape.plain,2,'a plain checklist keeps its ticks');
+  assert.equal(shape.buttons,1);
+  assert.equal(shape.count,'已回答 0 / 4');
+  await pageValue(browser,`(()=>{const groups=[...document.querySelectorAll('.decide-chips')];groups[0].children[1].click();groups[1].children[0].click();const note=document.querySelectorAll('.decide-note')[3];note.value='敏感類別先列給我看';note.dispatchEvent(new Event('input'));document.querySelector('.decide-copy').click();})()`);
+  const result=await pageValue(browser,`new Promise(done=>setTimeout(()=>done({written:[...written],count:document.querySelector('.decide-count').textContent,checked:[...document.querySelectorAll('.decide-chip[aria-checked=true]')].map(c=>c.textContent),toast:document.querySelector('#toast').textContent}),50))`);
+  assert.equal(result.count,'已回答 3 / 4');
+  assert.deepEqual(result.checked,['主機推回','照推薦']);
+  assert.equal(result.toast,'已複製，貼給 agent 即可');
+  assert.equal(result.written.length,1);
+  const lines=result.written[0].split('\n');
+  assert.match(lines[0],/^頁面：「.+」$/);
+  assert.match(lines[1],/^檔案：.+decisions\.html$/);
+  assert.match(lines[2],/^位置：面板 \d+「請決定」（ID: .+）$/);
+  assert.deepEqual(lines.slice(3),['逐條回覆：','- D1 偵測方式 → 主機推回','- D2 跨語言回答 → 照推薦（用提問語言回答（推薦））','- D3 是否先做增量工程 → （未回答）','- D4 核准分級 → 補充：敏感類別先列給我看','請依這些回覆繼續；未回答的項目先不要動，並再問一次。']);
+  await pageValue(browser,'location.reload()');await new Promise(done=>setTimeout(done,400));
+  const restored=await pageValue(browser,`({checked:[...document.querySelectorAll('.decide-chip[aria-checked=true]')].map(c=>c.textContent),note:document.querySelectorAll('.decide-note')[3].value})`);
+  assert.deepEqual(restored,{checked:['主機推回','照推薦'],note:'敏感類別先列給我看'},'answers survive a reload');
+ } finally { await browser.close(); }
+});
+
 test('copy controls report confirmed writes and retain manual-copy text on clipboard failure',{skip:!chrome},async()=>{
  const {renderExplainer}=await import('../archify/explainer/render.mjs');
  const browser=new ChromeVisualBrowser(chrome),observations=[];

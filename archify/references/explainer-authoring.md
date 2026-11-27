@@ -71,6 +71,7 @@ A diagram replaces the paragraph that would describe it. When the answer involve
 | Options compared on several criteria | Markdown table with `{good:…}`, `{caution:…}`, `{bad:…}` cells |
 | Ordered actions, checks or stages | `@steps` |
 | Things the reader must do or verify | Task list, `- [ ] item` |
+| Decisions the reader must make | Task list where every item opens with an ID: `- [ ] D1 Topic: option A (recommended) / option B` |
 | A warning, open question or key caveat | `@callout` |
 | A few labelled facts | `@facts` |
 | Numbers compared across items or over time, shares of a whole, a 2×2 priority, flows of quantity | ```` ```mermaid ```` chart fence |
@@ -100,6 +101,7 @@ Write for a reader who will act on the page and may check it. Use the user's lan
 - Recompute every derived number before delivery and show the arithmetic once: “990 of 1000 requests at 80 ms → P99 = 80 ms; 11 slow → P99 = 600 ms.” Totals in tables add up.
 - Phrase an action as an imperative with its trigger in front: “If the migration reports a schema mismatch, roll it back before retrying.”
 - When the reader must act or verify, end with a checklist panel: `- [ ] item`, one concrete check per item. Readers tick items on the page.
+- When the reader must decide, end with a decision panel: a task list where every item opens with an ID and a space (`D1`, `Q2`), then the topic, a colon and the options separated by ` / ` or `／`, with the recommended one marked `(recommended)` or `（推薦）`: `- [ ] D1 Cache: Redis (recommended) / Memcached / none`. The page turns each item into a choice with a note field and one button that copies every answer, with the page and panel ID, for the reader to paste back. One option after the colon becomes agree or disagree; an item with no colon becomes yes or no when it is a question. Keep one decision per item and put the reasoning in the panels above, not in the option text.
 
 English: short sentences (under about 25 words), common words (use, before, to, because), active voice with a named actor.
 

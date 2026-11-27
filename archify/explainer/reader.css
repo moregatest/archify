@@ -116,6 +116,25 @@ ol.text-list li::before{content:counter(item) ".";position:absolute;left:0;font-
 .checklist input:checked{background:var(--good);border-color:var(--good)}
 .checklist input:checked::after{transform:rotate(45deg) scale(1)}
 .checklist input:checked+span{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--faint)}
+.decide-list .decide-item{padding:12px 0}
+.decide-title{margin:0 0 6px;font-weight:600;color:var(--ink)}
+.decide-detail{margin:0 0 8px;color:var(--secondary)}
+.decide-chips{display:flex;flex-wrap:wrap;gap:8px}
+.decide-chip{font:inherit;color:var(--secondary);background:var(--panel);border:1px solid var(--rule-strong);border-radius:999px;padding:4px 13px;line-height:1.45;text-align:left;cursor:pointer;transition:border-color .12s,background .12s,color .12s}
+.decide-chip[data-recommended]{border-style:dashed}
+.decide-chip:hover{border-color:var(--accent);color:var(--ink)}
+.decide-chip[aria-checked=true]{border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--ink);font-weight:600}
+.decide-chip[aria-checked=true]::before{content:"\2713\00a0"}
+.checklist .decide-note{appearance:none;display:block;width:100%;height:auto;min-height:2.1em;margin:8px 0 0;padding:4px 2px;box-sizing:border-box;font:inherit;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--rule);border-radius:0;cursor:text}
+.checklist .decide-note::placeholder{color:var(--faint)}
+.checklist .decide-note:focus-visible{outline:0;border-bottom-color:var(--accent)}
+.checklist .decide-note::after{content:none}
+.decide-count{margin-left:auto;flex-shrink:0;font-size:12px;color:var(--muted);white-space:nowrap}
+.decide-copy{flex-shrink:0;margin-left:10px;font-size:12px;padding:2px 10px;color:var(--ink);border:1px solid var(--rule-strong);border-radius:6px;background:var(--sunk);cursor:pointer;white-space:nowrap}
+.decide-copy:hover{border-color:var(--accent);color:var(--accent)}
+.decide-copy+.ask-button{margin-left:8px}
+.decide-manual{display:block;width:100%;min-height:9em;margin-top:10px;box-sizing:border-box;font:inherit;color:var(--ink);background:var(--sunk);border:1px solid var(--rule-strong);border-radius:6px;padding:8px}
+@media print{.decide-count,.decide-copy,.decide-manual,.decide-note:placeholder-shown{display:none!important}.decide-chip:not([aria-checked=true]){color:var(--muted)}}
 .callout{padding:11px 16px;background:var(--sunk);border-radius:8px;box-shadow:inset 3px 0 0 var(--faint);color:var(--secondary)}
 .callout h3{font-size:14px;color:var(--ink);margin-bottom:2px}
 .callout.warning{background:var(--caution-soft);box-shadow:inset 3px 0 0 var(--caution)}

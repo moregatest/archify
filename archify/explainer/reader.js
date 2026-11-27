@@ -762,6 +762,86 @@
     let saved = []; try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
     boxes.forEach((box,index)=>{ box.checked = saved[index] === 1; box.addEventListener('change',()=>{ try { localStorage.setItem(key,JSON.stringify(boxes.map(b=>b.checked ? 1 : 0))); } catch {} }); });
   });
+  // Decision lists: a checklist whose every item opens with an ID such as "D1" asks the reader to
+  // choose. Each item offers its options as a radio group ("D1 Cache: Redis (recommended) / Memcached")
+  // plus a note, and one button copies every answer with the page and panel, so the agent gets
+  // all the decisions in a single message. A checklist without IDs stays a plain tick list.
+  function setupDecisions() {
+    const t = words.decide; if (!t) return;
+    const recommended = /推薦|推荐|recommended/i;
+    const parse = raw => {
+      const text = raw.trim().replace(/[。.]$/,'');
+      const wide = text.indexOf('：'), narrow = text.search(/:\s/), cut = wide < 0 ? narrow : narrow < 0 ? wide : Math.min(wide,narrow);
+      if (cut < 0) return {label:text,options:/是否|要不要|[?？]$/.test(text) ? [t.yes,t.no] : [t.agree,t.disagree]};
+      const label = text.slice(0,cut).trim(), rest = text.slice(cut + 1).trim();
+      const parts = rest.split(/\s*／\s*|\s+\/\s+/).map(part=>part.trim()).filter(Boolean);
+      return parts.length > 1 ? {label,options:parts} : {label,detail:rest,options:[t.agree,t.disagree]};
+    };
+    all('.panel').forEach(panel=>{
+      const list = panel.querySelector('ul.checklist'); if (!list) return;
+      const items = [...list.children];
+      if (items.length < 2 || !items.every(item=>/^\s*[A-Za-z]{1,3}\d+\s/.test(item.textContent))) return;
+      const key = `archify-decide:${root.dataset.artifact}:${panel.id}`;
+      let saved = []; try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
+      const state = items.map((item,index)=>({...parse(item.textContent),pick:Number.isInteger(saved[index]?.pick) ? saved[index].pick : null,note:typeof saved[index]?.note === 'string' ? saved[index].note : ''}));
+      const count = document.createElement('span'); count.className = 'decide-count interactive';
+      const store = () => {
+        try { localStorage.setItem(key,JSON.stringify(state.map(entry=>({pick:entry.pick,note:entry.note})))); } catch {}
+        count.textContent = `${t.done} ${state.filter(entry=>entry.pick !== null || entry.note.trim()).length} / ${state.length}`;
+      };
+      list.classList.add('decide-list');
+      items.forEach((item,index)=>{
+        const entry = state[index], box = item.querySelector('input[type=checkbox]');
+        if (entry.pick !== null && !entry.options[entry.pick]) entry.pick = null;
+        const title = document.createElement('p'); title.className = 'decide-title'; title.textContent = entry.label;
+        const chips = document.createElement('div'); chips.className = 'decide-chips'; chips.setAttribute('role','radiogroup'); chips.setAttribute('aria-label',entry.label);
+        const sync = () => {
+          [...chips.children].forEach((chip,i)=>chip.setAttribute('aria-checked',String(entry.pick === i)));
+          // The hidden tick keeps the checklist's own saved progress in step with the answers.
+          if (box) { box.checked = entry.pick !== null || !!entry.note.trim(); box.dispatchEvent(new Event('change')); }
+          store();
+        };
+        entry.options.forEach((option,i)=>{
+          const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'decide-chip'; chip.setAttribute('role','radio'); chip.textContent = option;
+          if (recommended.test(option) || (entry.detail && i === 0 && recommended.test(entry.detail))) chip.dataset.recommended = '';
+          chip.addEventListener('click',()=>{ entry.pick = entry.pick === i ? null : i; sync(); });
+          chips.append(chip);
+        });
+        const note = document.createElement('input'); note.type = 'text'; note.className = 'decide-note'; note.placeholder = t.note; note.value = entry.note; note.setAttribute('aria-label',`${entry.label} · ${t.note}`);
+        note.addEventListener('input',()=>{ entry.note = note.value; sync(); });
+        item.classList.add('decide-item'); item.replaceChildren(title);
+        if (entry.detail) { const detail = document.createElement('p'); detail.className = 'decide-detail'; detail.textContent = entry.detail; item.append(detail); }
+        item.append(chips,note);
+        if (box) { box.hidden = true; item.append(box); }
+        sync();
+      });
+      const button = document.createElement('button'); button.type = 'button'; button.className = 'decide-copy interactive'; button.textContent = t.copy;
+      const manual = document.createElement('textarea'); manual.className = 'decide-manual'; manual.readOnly = true; manual.hidden = true;
+      button.addEventListener('click',()=>{
+        const quoteMark = text => english ? `"${text}"` : `「${text}」`, colon = say(': ','：');
+        const file = location.protocol === 'file:' ? decodeURIComponent(location.pathname) : location.href.split('#')[0];
+        const number = panel.querySelector('.panel-id')?.textContent.trim() || '', title = panel.dataset.title || panel.querySelector('h2')?.textContent.trim() || '';
+        const text = [
+          `${words.askPage}${colon}${quoteMark(document.querySelector('h1')?.textContent.trim() || document.title)}`,
+          `${words.askFile}${colon}${file}`,
+          `${words.askWhere}${colon}${say(`Panel ${number} ${quoteMark(title)}`,`面板 ${number}${quoteMark(title)}`)}${say(` (ID: ${panel.id})`,`（ID: ${panel.id}）`)}`,
+          `${t.head}${colon}`,
+          ...state.map(entry=>{
+            const parts = [];
+            if (entry.pick !== null) parts.push(entry.detail && entry.pick === 0 ? `${t.agree}${say(` (${entry.detail})`,`（${entry.detail}）`)}` : entry.options[entry.pick]);
+            if (entry.note.trim()) parts.push(`${t.noteLabel}${colon}${entry.note.trim()}`);
+            return `- ${entry.label} → ${parts.length ? parts.join(say('; ','；')) : t.none}`;
+          }),
+          t.tail,
+        ].join('\n');
+        copyText(text).then(()=>{ manual.hidden = true; notify(t.copied); },()=>{ manual.value = text; manual.hidden = false; manual.focus(); manual.select(); notify(say('Copy failed. The text is selected; copy it manually.','复制失败，已选中文本，请手动复制。','複製失敗，文字已選取，請手動複製。')); });
+      });
+      list.after(manual);
+      const head = panel.querySelector('.panel-head'), ask = head?.querySelector('.ask-button');
+      if (ask) ask.before(count,button); else head?.append(count,button);
+      store();
+    });
+  }
   // Native dialogs supply Escape, focus trapping and the accessible modal semantics.
   const printDetails = new Map();
   all('.diagram-semantics').forEach(details=>details.open = false);
@@ -773,6 +853,7 @@
   linkTerms();
   setupWalks();
   setupAsk();
+  setupDecisions();
   setupSourceCards();
   all('[data-feedback-menu]').forEach(menu=>{
     const summary = menu.querySelector('summary'), copyBtn = menu.querySelector('[data-copy-email]');
