@@ -163,6 +163,24 @@ test('renderer: only Chinese pages get Chinese controls; other languages fall ba
   }
 });
 
+test('renderer: Traditional Chinese pages get Traditional controls; zh-CN keeps Simplified',()=>{
+  const render = locale => { const input = fixture(); input.meta.locale = locale; input.panels[0].blocks = [{id:'overflow',type:'metric',label:'Requests',value:12,limit:10}]; return renderExplainer(input); };
+  // The inlined reader script carries every language's strings, so the markup check leaves scripts out.
+  const markup = html => html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'');
+  // The reader reads its words from this embedded JSON to label the controls it builds at runtime.
+  const words = html => JSON.parse(html.match(/<script[^>]*id="explainer-reader-words"[^>]*>([\s\S]*?)<\/script>/)[1]);
+  for (const locale of ['zh-TW','zh-HK','zh-Hant']) {
+    const html = render(locale), visible = markup(html);
+    for (const word of ['匯出','列印 / PDF','跳至內文']) assert.ok(visible.includes(word),`${locale}: ${word}`);
+    for (const word of ['导出','打印 / PDF','跳至正文']) assert.ok(!visible.includes(word),`${locale} must not show ${word}`);
+    assert.equal(words(html).ask,'追問',locale);
+    assert.equal(words(html).askFile,'檔案',locale);
+  }
+  const simplified = render('zh-CN');
+  assert.ok(markup(simplified).includes('导出'));
+  assert.equal(words(simplified).ask,'追问');
+});
+
 test('renderer: native diagram panels receive responsive space without changing the frozen native diagram',()=>{
   const input = fixture();
   input.panels.push({id:'text-only',title:'What stays in context?',blocks:[{id:'plain-only',type:'prose',text:'The narrative still provides the context.'}]});
