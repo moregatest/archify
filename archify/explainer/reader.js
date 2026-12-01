@@ -794,12 +794,20 @@
       const anyway = document.createElement('button'); anyway.type = 'button'; anyway.className = 'decide-anyway'; anyway.textContent = t.copyAnyway;
       const back = document.createElement('button'); back.type = 'button'; back.className = 'decide-back'; back.textContent = t.goBack;
       prompt.append(promptText,anyway,back);
+      // The prompt and the manual-copy box change the panel height the board was planned with; on a
+      // measured board the panel would spill over the next one, so showing or hiding either replans
+      // the board first and then runs what needs the settled layout (scrolling, focus).
+      const reveal = (el,shown,then) => {
+        if (el.hidden === !shown) { then?.(); return; }
+        el.hidden = !shown;
+        requestAnimationFrame(()=>{ layoutBoard(); ensureDiagramReadability(); then?.(); });
+      };
       const store = () => {
         try { localStorage.setItem(key,JSON.stringify(state.map(entry=>({pick:entry.pick,note:entry.note})))); } catch {}
         count.textContent = countEnd.textContent = `${t.done} ${state.filter(answered).length} / ${state.length}`;
         items.forEach((item,index)=>{ if (answered(state[index])) item.classList.remove('decide-missing'); });
         const left = state.filter(entry=>!answered(entry)).length;
-        if (!left) prompt.hidden = true; else promptText.textContent = t.missing.replace('{n}',left);
+        if (!left) reveal(prompt,false); else promptText.textContent = t.missing.replace('{n}',left);
       };
       list.classList.add('decide-list');
       items.forEach((item,index)=>{
@@ -848,20 +856,20 @@
           }),
           t.tail,
         ].join('\n');
-        copyText(text).then(()=>{ manual.hidden = true; notify(t.copied); },()=>{ manual.value = text; manual.hidden = false; manual.focus(); manual.select(); notify(say('Copy failed. The text is selected; copy it manually.','复制失败，已选中文本，请手动复制。','複製失敗，文字已選取，請手動複製。')); });
+        copyText(text).then(()=>{ reveal(manual,false); notify(t.copied); },()=>{ manual.value = text; reveal(manual,true,()=>{ manual.focus(); manual.select(); }); notify(say('Copy failed. The text is selected; copy it manually.','复制失败，已选中文本，请手动复制。','複製失敗，文字已選取，請手動複製。')); });
       };
       const firstMissing = () => items.find((item,index)=>!answered(state[index]));
       const requestCopy = () => {
         const first = firstMissing();
-        if (!first) { prompt.hidden = true; copyAll(); return; }
+        if (!first) { reveal(prompt,false); copyAll(); return; }
         items.forEach((item,index)=>item.classList.toggle('decide-missing',!answered(state[index])));
-        store(); prompt.hidden = false;
-        first.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+        store();
+        reveal(prompt,true,()=>first.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
         anyway.focus({preventScroll:true});
       };
       button.addEventListener('click',requestCopy); buttonEnd.addEventListener('click',requestCopy);
-      anyway.addEventListener('click',()=>{ prompt.hidden = true; copyAll(); });
-      back.addEventListener('click',()=>{ prompt.hidden = true; const first = firstMissing(); first?.scrollIntoView({block:'center'}); first?.querySelector('.decide-chip,.decide-note')?.focus({preventScroll:true}); });
+      anyway.addEventListener('click',()=>{ reveal(prompt,false); copyAll(); });
+      back.addEventListener('click',()=>{ const first = firstMissing(); first?.querySelector('.decide-chip,.decide-note')?.focus({preventScroll:true}); reveal(prompt,false,()=>first?.scrollIntoView({block:'center'})); });
       list.after(prompt,foot,manual);
       panel.querySelector('.panel-head')?.classList.add('decide-head');
       const head = panel.querySelector('.panel-head'), ask = head?.querySelector('.ask-button');

@@ -331,6 +331,8 @@ test('decision lists offer each item\'s options and copy every answer in one mes
   doc.panels[0].title='請決定';
   doc.panels[0].blocks.push({id:'decisions',type:'list',checklist:true,items:['D1 偵測方式：每天拉取（推薦）／主機推回／每晚重建。','D2 跨語言回答：用提問語言回答（推薦）。','D3 是否先做增量工程','D4 核准分級：自動上線 / 真人核准']});
   doc.panels[0].blocks.push({id:'todo',type:'list',checklist:true,items:['Check the cache','Check the log']});
+  // Taller than its neighbour, so the board plans this panel snugly and the prompt cannot hide in spare height.
+  doc.panels[0].blocks.push({id:'filler',type:'prose',text:'決定前先讀完這一段。'.repeat(60)});
   const html=renderExplainer(doc,{sourceText:JSON.stringify(doc),preparedSources:{sources:{example:{title:'Example'}}}});
   assert.equal(html.match(/class="decide-noscript"/g)?.length,1,'only the decision list tells script-less viewers to open it in a browser');
   assert.match(html,/<noscript><p class="decide-noscript">這份清單需要在瀏覽器中開啟才能選擇<\/p><\/noscript><ul class="checklist">/);
@@ -345,8 +347,8 @@ test('decision lists offer each item\'s options and copy every answer in one mes
   assert.equal(shape.buttons,2,'one copy button in the panel head and one below the list');
   assert.equal(shape.count,'已回答 0 / 4');
   await pageValue(browser,`(()=>{const groups=[...document.querySelectorAll('.decide-chips')];groups[0].children[1].click();groups[1].children[0].click();const note=document.querySelectorAll('.decide-note')[3];note.value='敏感類別先列給我看';note.dispatchEvent(new Event('input'));document.querySelector('.decide-copy').click();})()`);
-  const asked=await pageValue(browser,`new Promise(done=>setTimeout(()=>{const prompt=document.querySelector('.decide-prompt');done({written:written.length,visible:!prompt.hidden&&getComputedStyle(prompt).display==='flex',text:prompt.querySelector('p').textContent,missing:[...document.querySelectorAll('.decide-missing .decide-title')].map(t=>t.textContent),focus:document.activeElement.textContent});},50))`);
-  assert.deepEqual(asked,{written:0,visible:true,text:'還有 1 題未回答，已標出。',missing:['D3 是否先做增量工程'],focus:'照樣複製'},'copying with an unanswered item first marks it and asks in the page');
+  const asked=await pageValue(browser,`new Promise(done=>setTimeout(()=>{const prompt=document.querySelector('.decide-prompt');done({written:written.length,visible:!prompt.hidden&&getComputedStyle(prompt).display==='flex',text:prompt.querySelector('p').textContent,missing:[...document.querySelectorAll('.decide-missing .decide-title')].map(t=>t.textContent),focus:document.activeElement.textContent,contained:(()=>{const panel=prompt.closest('.panel'),end=Math.max(...[...panel.querySelector('.panel-body').children].map(c=>c.getBoundingClientRect().bottom));return document.querySelector('.board').classList.contains('measured')&&end<=panel.getBoundingClientRect().bottom+1;})()});},50))`);
+  assert.deepEqual(asked,{written:0,visible:true,text:'還有 1 題未回答，已標出。',missing:['D3 是否先做增量工程'],focus:'照樣複製',contained:true},'copying with an unanswered item first marks it and asks in the page');
   const backed=await pageValue(browser,`(()=>{document.querySelector('.decide-back').click();return {hidden:document.querySelector('.decide-prompt').hidden&&getComputedStyle(document.querySelector('.decide-prompt')).display==='none',focus:document.activeElement.textContent,written:written.length};})()`);
   assert.deepEqual(backed,{hidden:true,focus:'是',written:0},'going back focuses the first unanswered item without copying');
   await pageValue(browser,`(()=>{document.querySelectorAll('.decide-copy')[1].click();document.querySelector('.decide-anyway').click();})()`);
