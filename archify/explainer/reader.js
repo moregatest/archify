@@ -802,6 +802,11 @@
         el.hidden = !shown;
         requestAnimationFrame(()=>{ layoutBoard(); ensureDiagramReadability(); then?.(); });
       };
+      // A picked option is bold and ticked, so a long one can wrap and make its item taller.
+      const refit = (item,change) => {
+        const before = item.offsetHeight; change();
+        if (item.offsetHeight !== before) requestAnimationFrame(()=>{ layoutBoard(); ensureDiagramReadability(); });
+      };
       const store = () => {
         try { localStorage.setItem(key,JSON.stringify(state.map(entry=>({pick:entry.pick,note:entry.note})))); } catch {}
         count.textContent = countEnd.textContent = `${t.done} ${state.filter(answered).length} / ${state.length}`;
@@ -824,11 +829,11 @@
         entry.options.forEach((option,i)=>{
           const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'decide-chip'; chip.setAttribute('role','radio'); chip.textContent = option;
           if (recommended.test(option) || (entry.detail && i === 0 && recommended.test(entry.detail))) chip.dataset.recommended = '';
-          chip.addEventListener('click',()=>{ entry.pick = entry.pick === i ? null : i; sync(); });
+          chip.addEventListener('click',()=>refit(item,()=>{ entry.pick = entry.pick === i ? null : i; sync(); }));
           chips.append(chip);
         });
         const note = document.createElement('input'); note.type = 'text'; note.className = 'decide-note'; note.placeholder = t.note; note.value = entry.note; note.setAttribute('aria-label',`${entry.label} · ${t.note}`);
-        note.addEventListener('input',()=>{ entry.note = note.value; sync(); });
+        note.addEventListener('input',()=>refit(item,()=>{ entry.note = note.value; sync(); }));
         item.classList.add('decide-item'); item.replaceChildren(title);
         if (entry.detail) { const detail = document.createElement('p'); detail.className = 'decide-detail'; detail.textContent = entry.detail; item.append(detail); }
         item.append(chips,note);
