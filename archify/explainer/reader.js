@@ -784,10 +784,22 @@
       const key = `archify-decide:${root.dataset.artifact}:${panel.id}`;
       let saved = []; try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
       const state = items.map((item,index)=>({...parse(item.textContent),pick:Number.isInteger(saved[index]?.pick) ? saved[index].pick : null,note:typeof saved[index]?.note === 'string' ? saved[index].note : ''}));
+      const answered = entry => entry.pick !== null || !!entry.note.trim();
       const count = document.createElement('span'); count.className = 'decide-count interactive';
+      const countEnd = document.createElement('span'); countEnd.className = 'decide-count';
+      // In-page prompt instead of a native dialog: copying with unanswered items first marks them,
+      // scrolls to the first one and lets the reader copy anyway or go back and answer.
+      const prompt = document.createElement('div'); prompt.className = 'decide-prompt'; prompt.setAttribute('role','alert'); prompt.hidden = true;
+      const promptText = document.createElement('p');
+      const anyway = document.createElement('button'); anyway.type = 'button'; anyway.className = 'decide-anyway'; anyway.textContent = t.copyAnyway;
+      const back = document.createElement('button'); back.type = 'button'; back.className = 'decide-back'; back.textContent = t.goBack;
+      prompt.append(promptText,anyway,back);
       const store = () => {
         try { localStorage.setItem(key,JSON.stringify(state.map(entry=>({pick:entry.pick,note:entry.note})))); } catch {}
-        count.textContent = `${t.done} ${state.filter(entry=>entry.pick !== null || entry.note.trim()).length} / ${state.length}`;
+        count.textContent = countEnd.textContent = `${t.done} ${state.filter(answered).length} / ${state.length}`;
+        items.forEach((item,index)=>{ if (answered(state[index])) item.classList.remove('decide-missing'); });
+        const left = state.filter(entry=>!answered(entry)).length;
+        if (!left) prompt.hidden = true; else promptText.textContent = t.missing.replace('{n}',left);
       };
       list.classList.add('decide-list');
       items.forEach((item,index)=>{
@@ -816,8 +828,10 @@
         sync();
       });
       const button = document.createElement('button'); button.type = 'button'; button.className = 'decide-copy interactive'; button.textContent = t.copy;
+      const buttonEnd = document.createElement('button'); buttonEnd.type = 'button'; buttonEnd.className = 'decide-copy'; buttonEnd.textContent = t.copy;
+      const foot = document.createElement('div'); foot.className = 'decide-foot'; foot.append(countEnd,buttonEnd);
       const manual = document.createElement('textarea'); manual.className = 'decide-manual'; manual.readOnly = true; manual.hidden = true;
-      button.addEventListener('click',()=>{
+      const copyAll = () => {
         const quoteMark = text => english ? `"${text}"` : `「${text}」`, colon = say(': ','：');
         const file = location.protocol === 'file:' ? decodeURIComponent(location.pathname) : location.href.split('#')[0];
         const number = panel.querySelector('.panel-id')?.textContent.trim() || '', title = panel.dataset.title || panel.querySelector('h2')?.textContent.trim() || '';
@@ -835,8 +849,21 @@
           t.tail,
         ].join('\n');
         copyText(text).then(()=>{ manual.hidden = true; notify(t.copied); },()=>{ manual.value = text; manual.hidden = false; manual.focus(); manual.select(); notify(say('Copy failed. The text is selected; copy it manually.','复制失败，已选中文本，请手动复制。','複製失敗，文字已選取，請手動複製。')); });
-      });
-      list.after(manual);
+      };
+      const firstMissing = () => items.find((item,index)=>!answered(state[index]));
+      const requestCopy = () => {
+        const first = firstMissing();
+        if (!first) { prompt.hidden = true; copyAll(); return; }
+        items.forEach((item,index)=>item.classList.toggle('decide-missing',!answered(state[index])));
+        store(); prompt.hidden = false;
+        first.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+        anyway.focus({preventScroll:true});
+      };
+      button.addEventListener('click',requestCopy); buttonEnd.addEventListener('click',requestCopy);
+      anyway.addEventListener('click',()=>{ prompt.hidden = true; copyAll(); });
+      back.addEventListener('click',()=>{ prompt.hidden = true; const first = firstMissing(); first?.scrollIntoView({block:'center'}); first?.querySelector('.decide-chip,.decide-note')?.focus({preventScroll:true}); });
+      list.after(prompt,foot,manual);
+      panel.querySelector('.panel-head')?.classList.add('decide-head');
       const head = panel.querySelector('.panel-head'), ask = head?.querySelector('.ask-button');
       if (ask) ask.before(count,button); else head?.append(count,button);
       store();

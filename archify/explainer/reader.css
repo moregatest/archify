@@ -1,5 +1,8 @@
 /* Clear cards on a quiet page. The conclusion leads; structure carries the explanation; colour only means something. */
 :root{color-scheme:light;--paper:#f4f5f7;--panel:#fff;--surface:#fff;--sunk:#f6f7f9;--zebra:#f8f9fa;--ink:#111318;--secondary:#2c3038;--muted:#6a707c;--faint:#9aa0aa;--rule:#e5e7eb;--rule-strong:#d3d7dd;--accent:#2457d6;--accent-soft:#eaf0fd;--accent-ink:#1b46b4;--marker:#dbe6fd;--good:#13834b;--good-soft:#e8f5ee;--caution:#b26a00;--caution-soft:#fdf3e2;--bad:#c4321f;--bad-soft:#fcebe8;--violet:#6a4fc8;--violet-soft:#f0ecfb;--code:#f6f7f9;--badge:#111318;--badge-ink:#fff;--shadow:0 1px 2px rgb(16 24 40/.04),0 1px 3px rgb(16 24 40/.03);--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Segoe UI","Microsoft YaHei","Noto Sans SC",sans-serif;--mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+:root[data-style=swiss]{--accent-on:#000}
+:root[data-theme=dark]{--accent-on:#0c0d10}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){--accent-on:#0c0d10}}
 :root[data-theme=dark]{color-scheme:dark;--paper:#0c0d10;--panel:#15171c;--surface:#15171c;--sunk:#1b1e24;--zebra:#191c21;--ink:#f1f3f6;--secondary:#cfd3da;--muted:#8d94a1;--faint:#5f6672;--rule:#262a31;--rule-strong:#343943;--accent:#7aa2ff;--accent-soft:#18223a;--accent-ink:#a3bfff;--marker:#24345c;--good:#5cc98d;--good-soft:#122a1e;--caution:#e9b04f;--caution-soft:#2e2412;--bad:#f2806f;--bad-soft:#331a17;--violet:#a994f5;--violet-soft:#221d36;--code:#1b1e24;--badge:#f1f3f6;--badge-ink:#111318;--shadow:0 1px 2px rgb(0 0 0/.35)}
 @media(prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;--paper:#0c0d10;--panel:#15171c;--surface:#15171c;--sunk:#1b1e24;--zebra:#191c21;--ink:#f1f3f6;--secondary:#cfd3da;--muted:#8d94a1;--faint:#5f6672;--rule:#262a31;--rule-strong:#343943;--accent:#7aa2ff;--accent-soft:#18223a;--accent-ink:#a3bfff;--marker:#24345c;--good:#5cc98d;--good-soft:#122a1e;--caution:#e9b04f;--caution-soft:#2e2412;--bad:#f2806f;--bad-soft:#331a17;--violet:#a994f5;--violet-soft:#221d36;--code:#1b1e24;--badge:#f1f3f6;--badge-ink:#111318;--shadow:0 1px 2px rgb(0 0 0/.35)}}
 
@@ -123,7 +126,7 @@ ol.text-list li::before{content:counter(item) ".";position:absolute;left:0;font-
 .decide-chip{font:inherit;color:var(--secondary);background:var(--panel);border:1px solid var(--rule-strong);border-radius:999px;padding:4px 13px;line-height:1.45;text-align:left;cursor:pointer;transition:border-color .12s,background .12s,color .12s}
 .decide-chip[data-recommended]{border-style:dashed}
 .decide-chip:hover{border-color:var(--accent);color:var(--ink)}
-.decide-chip[aria-checked=true]{border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--ink);font-weight:600}
+.decide-chip[aria-checked=true],.decide-chip[aria-checked=true]:hover{border:1px solid var(--accent);background:var(--accent);color:var(--accent-on,#fff);font-weight:600}
 .decide-chip[aria-checked=true]::before{content:"\2713\00a0"}
 .checklist .decide-note{appearance:none;display:block;width:100%;height:auto;min-height:2.1em;margin:8px 0 0;padding:4px 2px;box-sizing:border-box;font:inherit;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--rule);border-radius:0;cursor:text}
 .checklist .decide-note::placeholder{color:var(--faint)}
@@ -133,8 +136,19 @@ ol.text-list li::before{content:counter(item) ".";position:absolute;left:0;font-
 .decide-copy{flex-shrink:0;margin-left:10px;font-size:12px;padding:2px 10px;color:var(--ink);border:1px solid var(--rule-strong);border-radius:6px;background:var(--sunk);cursor:pointer;white-space:nowrap}
 .decide-copy:hover{border-color:var(--accent);color:var(--accent)}
 .decide-copy+.ask-button{margin-left:8px}
+.decide-list .decide-item.decide-missing{margin:0 -10px;padding-left:10px;padding-right:10px;border-radius:8px;background:var(--caution-soft);box-shadow:inset 3px 0 0 var(--caution)}
+.decide-prompt{position:sticky;bottom:12px;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;color:var(--ink);background:var(--panel);border:1px solid var(--caution);border-radius:8px;box-shadow:0 4px 16px rgb(16 24 40/.12)}
+.decide-prompt[hidden]{display:none}
+.decide-prompt p{flex:1 1 12em;margin:0}
+.decide-prompt button{font:inherit;font-size:13px;padding:4px 12px;color:var(--ink);background:var(--sunk);border:1px solid var(--rule-strong);border-radius:6px;cursor:pointer}
+.decide-prompt .decide-anyway{color:var(--accent-on,#fff);background:var(--accent);border-color:var(--accent)}
+.decide-foot{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:12px}
+.decide-foot .decide-copy{margin-left:0}
+.decide-noscript{margin:0 0 8px;padding:8px 12px;border-radius:6px;background:var(--caution-soft);color:var(--ink)}
+@media(pointer:coarse){.decide-chip,.decide-copy,.decide-prompt button{min-height:44px}.decide-chip{padding:8px 16px}.decide-copy{padding:6px 14px;font-size:14px}}
+@media(max-width:760px){.decide-head{flex-wrap:wrap}.decide-head h2{flex:1 1 calc(100% - 40px)}.decide-head .decide-count{margin-left:0}.decide-head .ask-button{margin-left:auto}}
 .decide-manual{display:block;width:100%;min-height:9em;margin-top:10px;box-sizing:border-box;font:inherit;color:var(--ink);background:var(--sunk);border:1px solid var(--rule-strong);border-radius:6px;padding:8px}
-@media print{.decide-count,.decide-copy,.decide-manual,.decide-note:placeholder-shown{display:none!important}.decide-chip:not([aria-checked=true]){color:var(--muted)}}
+@media print{.decide-count,.decide-copy,.decide-manual,.decide-prompt,.decide-foot,.decide-note:placeholder-shown{display:none!important}.decide-chip:not([aria-checked=true]){color:var(--muted)}}
 .callout{padding:11px 16px;background:var(--sunk);border-radius:8px;box-shadow:inset 3px 0 0 var(--faint);color:var(--secondary)}
 .callout h3{font-size:14px;color:var(--ink);margin-bottom:2px}
 .callout.warning{background:var(--caution-soft);box-shadow:inset 3px 0 0 var(--caution)}
@@ -546,3 +560,4 @@ pre code,.diff-code code{white-space:pre-wrap;overflow-wrap:anywhere}
 .typical{border:0;padding:0;font-size:11px}
 a{color:inherit}
 }
+@media print{:root,:root[data-style],:root[data-theme]{--accent-on:#fff}}
