@@ -1,605 +1,284 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/archify-lockup-dark.svg" />
-    <img src="docs/assets/archify-lockup-light.svg" alt="Archify" width="440" height="121" />
+    <img src="docs/assets/archify-lockup-light.svg" alt="Archify" width="420" height="115" />
   </picture>
 </p>
-<h3 align="center">Turn anything you want to understand, plan, or share into an interactive visual.</h3>
 
-<p align="center"><img src="docs/assets/archify-readme-hero.png" alt="Archify — interactive diagrams" width="960" /></p>
-
-<p align="center"><strong>Official channels：</strong> <a href="https://archify.si">archify.si</a> · <a href="https://github.com/tt-a1i/archify">GitHub</a><br/>Archify is free and open source. Third-party online services and paid plans are operated by their respective providers and do not represent Archify. <a href="#official-services">Service details →</a></p>
-
-<p align="center">Start with an idea, a question, or a plan. Describe it to your AI agent, and Archify turns it into an interactive HTML you can explore, customize, and share. From travel itineraries and learning maps to complex systems—make it your own.</p>
-
-<p align="center"><strong>10 diagram types · One-page answers in 4 styles · Architecture Diagnosis · Story walkthroughs with 1080p video · PR/MR walkthroughs</strong></p>
-
-<p align="center">See what the community is creating—and imagine what you could make next.</p>
+<h2 align="center">Archify — 互動式決策清單（Decision Lists）與繁體中文加強版</h2>
 
 <p align="center">
-  <a href="https://archify.si/gallery.html"><strong>Live demos</strong></a> &nbsp;·&nbsp;
-  <a href="#start"><strong>Get started</strong></a> &nbsp;·&nbsp;
-  <a href="https://archify.si/guide.html"><strong>Scenario guide</strong></a> &nbsp;·&nbsp;
-  <a href="#community"><strong>Community</strong></a> &nbsp;·&nbsp;
-  <a href="./README_ZH.md"><strong>简体中文</strong></a> &nbsp;·&nbsp;
-  <a href="./README_JA.md"><strong>日本語</strong></a> &nbsp;·&nbsp;
-  <a href="./README_KO.md"><strong>한국어</strong></a>
+  <strong>讓 AI Agent 產出的單頁 Explainer 不只能「看懂結論」，更能讓讀者「逐題點選、補充意見，一鍵複製結構化回覆貼回給 Agent」。</strong><br/>
+  <sub>An enhanced fork of <a href="https://github.com/tt-a1i/archify"><strong>tt-a1i/archify</strong></a> adding interactive <strong>Decision Lists</strong> (with touch support &amp; unanswered-item guardrails) and native <strong>Traditional Chinese (zh-TW / zh-Hant)</strong> Explainer controls.</sub>
 </p>
 
 <p align="center">
-  <a href="https://trendshift.io/repositories/31352?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-31352" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/31352" alt="tt-a1i/archify | Trendshift" width="250" height="55" /></a>
+  <a href="https://github.com/tt-a1i/archify"><img src="https://img.shields.io/badge/Upstream-tt--a1i%2Farchify-0856F5?style=flat-square&amp;logo=github" alt="Upstream tt-a1i/archify" /></a>
+  <a href="https://github.com/moregatest/archify"><img src="https://img.shields.io/badge/Fork-moregatest%2Farchify-1DBBB7?style=flat-square&amp;logo=github" alt="Fork moregatest/archify" /></a>
+  <a href="#互動式決策清單decision-lists"><img src="https://img.shields.io/badge/Feature-Decision_Lists-7C3AED?style=flat-square" alt="Feature: Decision Lists" /></a>
+  <a href="#繁體中文閱讀器支援"><img src="https://img.shields.io/badge/Locale-zh--TW_%7C_zh--HK_%7C_zh--Hant-EA580C?style=flat-square" alt="Traditional Chinese locale support" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-22C55E?style=flat-square" alt="Apache License 2.0" /></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/tt-a1i/archify/stargazers"><img src="https://img.shields.io/github/stars/tt-a1i/archify?style=flat-square&amp;color=E5B650&amp;logo=github&amp;label=Stars" alt="GitHub stars" /></a>
-  <a href="https://skills.sh/tt-a1i/archify/archify"><img src="https://img.shields.io/badge/installs-130K%2B-0EA5E9?style=flat-square" alt="130K+ installs on skills.sh" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-22c55e?style=flat-square" alt="Apache License 2.0" /></a>
-  <a href="#installation-options"><img src="https://img.shields.io/badge/works_with-Claude_Code_%7C_Codex_%7C_Cursor_%7C_OpenCode_%7C_Copilot-7C3AED?style=flat-square" alt="Works with Claude Code, Codex, Cursor, OpenCode, and GitHub Copilot" /></a>
-  <a href="CHANGELOG.md#332--2026-11-25"><img src="https://img.shields.io/badge/version-3.3.2-0891b2?style=flat-square" alt="Stable version 3.3.2" /></a>
+  <a href="#為什麼需要決策清單"><strong>為什麼需要</strong></a> &nbsp;·&nbsp;
+  <a href="#實機畫面一覽"><strong>實機畫面</strong></a> &nbsp;·&nbsp;
+  <a href="#語法與四種題型"><strong>語法與題型</strong></a> &nbsp;·&nbsp;
+  <a href="#運作流程與輸出格式"><strong>運作流程</strong></a> &nbsp;·&nbsp;
+  <a href="#繁體中文閱讀器支援"><strong>繁中介面</strong></a> &nbsp;·&nbsp;
+  <a href="#快速開始與安裝"><strong>快速安裝</strong></a> &nbsp;·&nbsp;
+  <a href="#致謝與上游支援"><strong>致謝上游</strong></a>
 </p>
 
 <p align="center">
-  <a href="https://archify.si/"><img src="https://img.shields.io/badge/Website-0891B2?style=for-the-badge" alt="Archify website" /></a>
-  <a href="https://discord.gg/6xWMjgCeUq"><img src="https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&amp;logo=discord&amp;logoColor=white" alt="Join Archify on Discord" /></a>
-  <a href="#community"><img src="https://img.shields.io/badge/WeChat-07C160?style=for-the-badge&amp;logo=wechat&amp;logoColor=white" alt="Archify WeChat group" /></a>
-  <a href="#community"><img src="https://img.shields.io/badge/QQ-1688D8?style=for-the-badge&amp;logo=qq&amp;logoColor=white" alt="Archify QQ group" /></a>
-  <a href="https://x.com/t20000622yy"><img src="https://img.shields.io/badge/Creator_on_X-181717?style=for-the-badge&amp;logo=x&amp;logoColor=white" alt="Follow the creator on X" /></a>
-  <a href="#support-archify"><img src="https://img.shields.io/badge/Support-E2500E?style=for-the-badge" alt="Support Archify" /></a>
+  <sub>上游原版完整說明書：<a href="./README_EN.md">English</a> · <a href="./README_ZH.md">简体中文</a> · <a href="./README_JA.md">日本語</a> · <a href="./README_KO.md">한국어</a></sub>
 </p>
 
-<p align="center"><a href="#sponsors"><strong>❤️ Partners & sponsors: Kimi Work · Supercode · OpenLux</strong></a></p>
+---
 
-## See Archify in action
+<p align="center">
+  <img src="docs/assets/decision-list-hero-light.png" alt="Archify 互動式決策清單實機畫面（淺色模式，含方案比較、四種題型與一般勾選清單對照）" width="960" />
+  <br/>
+  <sub>▲ 單頁離線 Explainer 實機畫面：左側「請決定」面板自動將編號清單渲染為互動單選按鈕、補充欄與「複製逐條回覆」；右側無編號清單維持一般勾選框。</sub>
+</p>
 
-<!-- archify-launch-video -->
+---
 
-https://github.com/user-attachments/assets/6a0d6637-e3af-43af-a733-4b4b53da0542
+## 為什麼需要決策清單？
 
-**One sentence. Your repo, mapped.** Watch the 60-second tour: map a whole repository, put the findings on your architecture diagram, walk through a real PR, and export it as video. [Try the interactive examples ↗](https://archify.si/gallery.html)
+在與 AI Agent 協作架構設計、重構規劃或上線檢查時，Agent 經常會一次拋出 3～8 個待決事項（例如快取方案、錯誤處理策略、灰度比例、權限核准方式）。過去在靜態 Explainer 頁面中，讀者只能「看懂分析」，回覆時仍得回到對話框逐題重打文字。
 
-<a id="start"></a>
+| 比較項目 | 一般核取清單（原本） | 互動式決策清單（Decision Lists） |
+| --- | --- | --- |
+| **作答方式** | 只能打勾，無法從多個方案擇一 | 每題自動轉成 **單選選項按鈕群組**＋**補充輸入欄** |
+| **推薦方案提示** | 混在純文字中，不易一眼辨識 | 標註 `（推薦）` / `(recommended)` 的選項自動套用 **虛線邊框** |
+| **進度追蹤** | 無法一眼確認漏答哪幾題 | 面板標題列與清單底部即時顯示 **`已回答 N / M`** |
+| **防漏答保護** | 容易少回一兩題導致來回確認 | 尚有未作答題目時，點擊複製會 **自動高亮標出＋捲動至第一題＋頁內提醒** |
+| **回傳給 Agent** | 手動逐條重打「D1 選 A、D2 同意…」 | 一鍵 **「複製逐條回覆」**，自動帶上頁面標題、檔案路徑、面板 ID 與所有答案 |
+| **跨裝置與離線** | 僅桌機友善 | 單檔離線 HTML、`localStorage` 自動留存、支援 **深淺色主題** 與 **手機 44px 觸控** |
 
-### Install, then describe your idea
+---
 
-Works with Cursor, Claude Code, Codex CLI, and OpenCode. See installation options below for additional integrations.
+## 運作流程與輸出格式
 
-**With an AI agent.** Paste this:
-
-```text
-Install Archify for me by reading https://raw.githubusercontent.com/tt-a1i/archify/main/llms.txt
+```mermaid
+flowchart LR
+    A["AI Agent 撰寫<br/>candidate.archify.md<br/>(D1..D4 編號清單)"] --> B["archify finalize explainer<br/>產出單檔離線 HTML"]
+    B --> C["讀者在瀏覽器開啟<br/>逐題點選選項／填寫補充<br/>(自動存於 localStorage)"]
+    C --> D{"點擊<br/>「複製逐條回覆」"}
+    D -- "仍有未作答項目" --> E["琥珀色高亮未答題目<br/>捲動定位＋頁內確認列<br/>(回去補答 / 照樣複製)"]
+    E -- "回去補答" --> C
+    E -- "照樣複製" --> F["複製結構化逐條回覆<br/>(含頁面、檔案、面板 ID)"]
+    D -- "全部已作答" --> F
+    F --> G["貼回給 AI Agent<br/>一次依決定繼續執行"]
 ```
 
-Send this to your agent:
+### 一鍵複製的結構化回覆內容
+
+點擊 **「複製逐條回覆」** 後，剪貼簿會取得格式統一、可直接貼給任何 AI Agent（Claude Code、Codex、Cursor、Antigravity 等）的純文字內容：
 
 ```text
-Use Archify to diagram a web request: Browser calls the API,
-the API checks Redis, and a cache miss queries PostgreSQL and fills the cache.
+頁面：「新版 API 閘道上線前決策清單」
+檔案：/path/to/demo-decisions.html
+位置：面板 2「請決定」（ID: decisions）
+逐條回覆：
+- D1 快取架構 → Redis（推薦）
+- D2 跨語系錯誤訊息 → 照推薦（沿用提問者的語言回覆（推薦））
+- D3 是否先啟用 5% 灰度發布 → 是
+- D4 上線核准策略 → 人工覆核；補充：敏感權限異動須先列清單給我確認
+請依這些回覆繼續；未回答的項目先不要動，並再問一次。
 ```
 
-Then continue: “Add authentication”, “Highlight the cache-miss path”, or “Switch to the light theme”.
+- **保留上下文精準定位**：自動附上頁面標題、HTML 檔案路徑與面板 ID，讓 Agent 清楚對應到該份說明頁與面板。
+- **未回答項目保護**：若有漏答項目卻選擇「照樣複製」，該題會明確標記為 `（未回答）`，並在尾端指示 Agent「未回答的項目先不要動，並再問一次」。
+- **剪貼簿降級保護**：若在無剪貼簿權限的環境下複製失敗，頁面會自動展開唯讀文字框並全選內容，方便手動複製。
 
-**No repository is required:** start with a description, or ask your agent to read a repository for a source-backed architecture diagram.
+---
 
-[Choose your agent](https://archify.si/start.html?agent=cursor&type=architecture) · [Installation details and update checks](#quick-start) · [Create and check diagrams with your agent](https://archify.si/agent-diagrams)
+## 實機畫面一覽
 
-## Ask a question, get a one-page answer
+### 1. 未作答防呆提醒（頁內確認列，不打斷閱讀）
 
-Not every answer is one diagram. Ask your agent to answer as a page and Archify builds an **explainer**: the conclusion first, then one panel per question, with tables, steps, charts, code and validated diagrams.
+當清單中仍有未選擇也未填寫補充的題目（例如下圖的 `D3`），點擊「複製逐條回覆」**不會**直接送出不完整答案，也不會彈出刺眼的原生 `window.confirm` 視窗，而是：
 
-[![An explainer page: the answer first, then steps beside the sequence diagram they walk through](docs/assets/explainer-tls-en.png)](https://archify.si/cases/explainer/tls-first-visit.html)
-
-- **Conclusion first.** The answer and its reasons lead; every panel takes one question.
-- **Diagrams that explain.** Steps sit beside the diagram they walk through and light its parts as you read. Click any node to open the full interactive view.
-- **Easy to check.** Claims cite numbered sources; repository excerpts are pinned to a commit and open in a source card.
-- **Easy to share.** One HTML file with four styles and light or dark themes. Export a PNG, WebP or JPG long image, or print to PDF. Ask about any panel to get a follow-up your agent can use to revise just that panel.
-
-```text
-Use Archify to answer as one page: our API's P99 went from 80 ms to 600 ms
-while the mean barely moved. What is the likely cause, and how should we investigate?
-```
-
-By default your agent also makes a page unasked when an answer is a complex flow, a diagnosis, a comparison or a test report. The reply still gives a short conclusion you can read in chat, and its last line links to the page, such as “Open the test report”. Short answers, text-only requests and failed pages get no page or link. To get pages only when you ask, tell your agent so, or add `[archify explainer: on-demand]` to its global rules file (such as `~/.codex/AGENTS.md` or `~/.claude/CLAUDE.md`). `[archify explainer: always-on]` adds a compact page to every answer that reaches a conclusion; deleting the line restores the default.
-
-Live examples: [First HTTPS visit](https://archify.si/cases/explainer/tls-first-visit.html) · [P99 latency (Chinese)](https://archify.si/cases/explainer/p99-tail-latency.html) · [How Archify finalize keeps the last good file, read from this repository (Chinese)](https://archify.si/cases/explainer/finalize-delivery.html) · [First rental checklist (Chinese)](https://archify.si/cases/explainer/first-rental.html)
-
-<a id="sponsors"></a>
-
-## ❤️ Sponsors
+1. 以琥珀色左側標記線與柔黃底色高亮所有未作答項目；
+2. 平滑捲動到第一題未作答的位置；
+3. 在面板底部顯示黏性提示列 **`還有 1 題未回答，已標出。`**，提供 **「照樣複製」** 與 **「回去補答」** 兩個動作（點「回去補答」會自動聚焦到第一題漏答的選項）。
 
 <p align="center">
-  <a href="https://www.kimi.ai/?aff=archify"><img src="docs/assets/sponsors/archify-kimi-work.png" alt="Archify × Kimi Work collaboration banner" width="800" /></a>
+  <img src="docs/assets/decision-list-unanswered.png" alt="未作答項目高亮標示與頁內確認提示列" width="760" />
 </p>
 
-**Archify × Kimi Work.** Find Archify in the Kimi Work plugin store as **Interactive Architecture Diagram**. Describe your system in one sentence to create an interactive diagram. **[Try it in Kimi Work →](https://www.kimi.ai/?aff=archify)**
+### 2. 深色主題高對比 × 行動裝置觸控最佳化
 
 <table>
-<tr>
-  <td align="center" width="240"><a href="https://supercode.sh/?utm_source=archify"><img src="https://cdn.supercode.sh/sponsors/supercode-logo.png" alt="Supercode" width="200"/></a><br/><strong><a href="https://supercode.sh/?utm_source=archify">supercode.sh</a></strong></td>
-<td><a href="https://supercode.sh/?utm_source=archify">Supercode</a> sponsors Archify and enhances Codex and Cursor with token optimization, curated Skills, and spec-driven development. Archify is featured as a <a href="https://supercode.sh/en/skills/tt-a1i/archify/archify">Supercode Editor’s Choice</a> skill.<br/><br/><a href="https://supercode.sh/en/skills/tt-a1i/archify/archify"><img src="https://supercode.sh/badges/editors-choice.svg" alt="Supercode Editor’s Choice — Archify" width="240" height="55"/></a></td>
-</tr>
-<tr>
-<td align="center" width="240"><a href="https://www.openlux.ai/register?channel=c_qdvanbpc"><img src="docs/assets/sponsors/openlux-logo.png" alt="OpenLux" width="200" /></a><br/><strong><a href="https://www.openlux.ai/register?channel=c_qdvanbpc">OpenLux</a></strong></td>
-<td>Thank you to OpenLux for sponsoring this project! OpenLux is an all-in-one AI platform for businesses, bringing together leading AI models from major providers worldwide. With fast, reliable service and responsive technical support, OpenLux offers base pricing for Claude, OpenAI, and Gemini models as low as 8.82%, 4%, and 8% of official rates, respectively.<br/><br/>Exclusive offer for Archify users: Sign up through our referral link and enjoy up to 7.5% off credit top-ups!<br/><br/><a href="https://www.openlux.ai/register?channel=c_qdvanbpc">Get started with OpenLux →</a></td>
-</tr>
-<tr>
-<td align="center" width="240"><a href="https://www.packyapi.ai/register?aff=bN97"><img src="docs/assets/sponsors/packycode-logo.png" alt="PackyCode" width="200" /></a><br/><strong><a href="https://www.packyapi.ai/register?aff=bN97">PackyCode</a></strong></td>
-<td>Access leading AI models through PackyCode with one API endpoint and one API key. Enjoy automatic failover and dedicated high-speed routes for Codex and Claude Code.<br/><br/>Get started with $1 in free credits, a discount on your first top-up, and savings of up to 80% on eligible routes. Pay in RMB with no currency conversion markups or extra top-up fees.<br/><br/><a href="https://www.packyapi.ai/register?aff=bN97">Get started with PackyCode →</a></td>
-</tr>
-<tr>
-<td align="center" width="240"><a href="https://www.aicodemirror.ai/register?invitecode=WC26FL"><img src="docs/assets/sponsors/aicodemirror-logo.jpg" alt="AICodeMirror" width="200" /></a><br/><strong><a href="https://www.aicodemirror.ai/register?invitecode=WC26FL">AICodeMirror</a></strong></td>
-<td>Thank you to AICodeMirror for sponsoring Archify! AICodeMirror provides API relay services for Claude, Codex, and Gemini, with enterprise-grade concurrency, invoice issuance, and 24/7 technical support. Codex pricing starts at 7% of standard rates, with additional top-up discounts.<br/><br/>Exclusive offer for Archify users: Register through our referral link to receive 20% off your first top-up.<br/><br/><a href="https://www.aicodemirror.ai/register?invitecode=WC26FL">Try AICodeMirror →</a></td>
-</tr>
-<tr>
-<td align="center" width="240"><a href="https://zturbo.top"><img src="docs/assets/sponsors/zturbo-logo.png" alt="ZTURBO" width="200" /></a><br/><strong><a href="https://zturbo.top">ZTURBO</a></strong></td>
-<td>Fast, stable connectivity for developers and AI users.<br/>New users can try the service for free and receive an exclusive bonus on their first top-up. Supports Windows, macOS, iOS, and Android; long-term plans work out to less than ¥1 per day.<br/><br/>Free trial · First top-up bonus · Multi-device connectivity<br/><br/><a href="https://zturbo.top">Try ZTURBO →</a></td>
-</tr>
-<tr>
-<td align="center" width="240"><a href="https://www.infistar.cc/register?aff=9N89LEMV&amp;ref_source=link"><img src="docs/assets/sponsors/infistar-logo.svg" alt="Infistar.cc" width="140" /></a><br/><strong><a href="https://www.infistar.cc/register?aff=9N89LEMV&amp;ref_source=link">Infistar.cc</a></strong></td>
-<td>Infistar provides access to Claude, GPT, Gemini and DeepSeek with one API key for text, image and video creation. Model API pricing starts at 1% of official rates.<br/><br/>Archify users receive CNY 5 in trial credit when signing up through this link.<br/><br/><a href="https://www.infistar.cc/register?aff=9N89LEMV&amp;ref_source=link">Try Infistar →</a></td>
-</tr>
+  <tr>
+    <th width="62%">深色模式（Dark Mode）</th>
+    <th width="38%">手機／觸控螢幕（&lt; 760px + Coarse Pointer）</th>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <img src="docs/assets/decision-list-dark.png" alt="深色模式互動式決策清單" width="540" />
+      <br/>
+      <sub>選中按鈕採實心強調色與高對比文字（對比度 &gt; 4.5:1），在 <code>clean</code> / <code>editorial</code> / <code>product</code> / <code>swiss</code> 四種樣式與深淺主題下皆清晰可讀。</sub>
+    </td>
+    <td align="center" valign="top">
+      <img src="docs/assets/decision-list-mobile.png" alt="手機觸控螢幕版互動式決策清單" width="280" />
+      <br/>
+      <sub>窄螢幕（&lt; 760px）自動換行排列計數與複製按鈕，不擠壓面板標題；觸控裝置上選項與按鈕高度至少 <strong>44px</strong>，清單底部同步提供第二組計數與複製鍵。</sub>
+    </td>
+  </tr>
 </table>
 
-> Want to sponsor Archify? [Contact us by email.](mailto:2801884530@qq.com)
+---
 
-## Show what matters
+## 語法與四種題型
 
-| Explain an agent workflow | Follow a cache miss | Explore service relationships |
-|---|---|---|
-| [![Agent workflow tracing everything the planner drives](docs/assets/archify-demo-reach.png)](https://archify.si/gallery/artifacts/agent-tool-call.workflow.html?theme=dark&present=1#focus=planner&reach=downstream) | [![Cache-miss sequence showing the Web App to Postgres route](docs/assets/archify-demo-route.png)](https://archify.si/gallery/artifacts/cache-miss.sequence.html?theme=dark&present=1#route=web~db) | [![Production architecture comparing backend and database roles](docs/assets/archify-demo-lens.png)](https://archify.si/gallery/artifacts/production-deployment.architecture.html?theme=dark&present=1#lens=backend~database) |
-| Trace everything downstream of one step. | Highlight the path from web app to database. | Focus on authored backend and database connections. |
+<a id="互動式決策清單decision-lists"></a>
 
-The [Proof Lab](https://archify.si/gallery.html) contains all 11 checked-in scenarios, their JSON sources, and validation receipts.
+### 觸發條件（與一般清單完全相容）
 
-### Understand a real repository
+只要某個面板內的 Markdown 任務清單（`- [ ] ...`）符合以下兩個條件，閱讀器就會自動升級為互動式決策清單：
 
-<sub>CODE → DIAGRAM · A source-backed system map</sub>
+1. 清單中**至少有 2 個項目**；
+2. **每一個項目皆以「1～3 個英文字母＋數字＋空白」的編號開頭**（正則 `/^\s*[A-Za-z]{1,3}\d+\s/`，例如 `D1 `、`Q2 `、`OPT3 `）。
 
-[![MCO runtime architecture generated from the public mco-org/mco repository](docs/assets/mco-runtime-share-card.png)](https://archify.si/cases/mco-runtime.architecture.html?theme=dark&present=1)
+> 沒有編號的任務清單（例如「上線前例行檢查」）**完全不會被轉換**，維持原本的核取方塊清單行為。
 
-Archify traced [`mco-org/mco`](https://github.com/mco-org/mco) at `9f1a1cf` and produced this checked map. **[Open it ↗](https://archify.si/cases/mco-runtime.architecture.html?theme=dark&present=1)** · [trace reach ↗](https://archify.si/cases/mco-runtime.architecture.html?theme=dark#focus=router&reach=downstream) · [typed source](docs/cases/mco-runtime.architecture.json)
+### 四種支援的寫法與自動渲染結果
 
-### Diagnose a repository
+| 題型 | Markdown 寫法範例 | 自動生成的按鈕 | 備註 |
+| --- | --- | --- | --- |
+| **多選題** | `- [ ] D1 快取架構：Redis（推薦） / Memcached / 暫不導入` | `Redis（推薦）`（虛線）、`Memcached`、`暫不導入` | 冒號（`: ` 或 `：`）後以 ` / ` 或 `／` 分隔選項 |
+| **單一提案題** | `- [ ] D2 跨語系錯誤訊息：沿用提問者的語言回覆（推薦）` | `照推薦`（虛線）、`不同意` | 冒號後僅 1 項時，內容保留為副標；點選「照推薦」複製時會一併帶入括號內的完整提案 |
+| **是非題** | `- [ ] D3 是否先啟用 5% 灰度發布` | `是`、`否` | 無冒號，且題目包含 `是否`、`要不要`，或以 `?` / `？` 結尾 |
+| **陳述確認題** | `- [ ] D4 沿用現有告警規則並於一週後檢討` | `照推薦`、`不同意` | 無冒號且非問句時，自動提供同意／不同意按鈕 |
 
-<sub>CODE ANALYSIS · Built into the Skill, no extra install</sub>
+- **推薦樣式標記**：選項或單一提案文字中只要包含 `推薦`、`推荐` 或 `recommended`（不分大小寫），該按鈕即加上 `data-recommended` 虛線邊框提示。
+- **反選與純補充**：再次點擊已選中的按鈕可取消選取；即使未點選項，只要在「補充或其他答案」欄位輸入文字，系統即視為已作答。
 
-| Dependency star map | 3D model of the same run |
-|---|---|
-| [![Atlas star map: modules around a ring, file dependencies drawn across it, findings and coupling in the side panel](docs/assets/code-analysis-views/atlas.png)](archify/modules/code-analysis/docs/USAGE.md) | [![Atlas 3D: the most-depended-on module as the trunk, other modules branching at the height of their dependency layer](docs/assets/code-analysis-views/atlas-3d.png)](archify/modules/code-analysis/docs/USAGE.md) |
+### 完整 `.archify.md` 範例
 
-**Architecture Diagnosis** reads a repository and shows how it actually hangs together: dependency cycles, tightly coupled modules, complexity hotspots and layer-rule breaks, each linked to the source behind it, with a fix task you can hand back to your agent. Pair it with an architecture diagram and every component shows its issue count. JS/TS, Python, Java, Go, Rust, C and C++ are supported; the result is one offline HTML file.
+下方即為本頁所有實機截圖使用的完整原稿：
 
-```text
-Use archify Code Analysis on this repository: show module coupling, dependency cycles and hotspots.
-```
+````markdown
+# 新版 API 閘道上線前決策清單 {#api-gateway-v2-decisions}
 
-[Code Analysis guide](archify/modules/code-analysis/docs/USAGE.md)
+建議採 **Redis 集中快取** 搭配 **5% 灰度發布**，在零停機前提下完成切換。
 
-### Walk through it as a story, or a pull request
+- Redis 命中率達 92%，P99 延遲可從 190 ms 降至 18 ms。
+- 5% 灰度可於 10 分鐘內驗證異常率，發現偏差即自動回退。
+- 下列四項待定決策請直接在「請決定」面板點選，按「複製逐條回覆」貼回給 AI Agent 即可繼續。
 
-<sub>STORY · PR WALKTHROUGH</sub>
+@answer scope="API 閘道 v2 切換前確認"
+@meta locale=zh-TW style=clean
 
-- **Story video.** Ask your agent to add a guided story to any diagram. The page gains a Story mode with a timeline and captions, and **Export → Story video** records it at 1080p, 60 fps (WebM or MP4). Several diagrams can also be choreographed into one stage page or video. [Story authoring](archify/references/story-authoring.md)
-- **PR walkthrough.** Ask your agent to explain a pull request or branch: Archify marks what changed directly on the diagram and can attach light and dark diagrams to a GitHub PR or GitLab MR. The default install includes the `archify-pr` Skill, which offers this while you prepare a PR, and only for material diffs. [PR review](archify/references/pr-review.md)
+## 方案比較 {#compare span=5}
 
-```text
-Use archify to add a guided story to this diagram and export it as a video.
-```
+| 項目 | Redis（推薦） | Memcached |
+| --- | --- | --- |
+| 持久化與叢集 | 原生 RDB/AOF 與哨兵 {good:原生支援} | 重啟後快取全失 {caution:純記憶體} |
+| P99 延遲 | 18 ms，命中率 92% {good:低延遲} | 20 ms，僅限純 KV {good:低延遲} |
+| 維運成本 | 共用現有實例 {caution:中等} | 須另建叢集與監控 {bad:額外負擔} |
 
-### Easy to extend. More ways to make it yours.
+## 請決定 {#decisions span=7}
 
-<sub>COMMUNITY STORIES · Selected examples shared by users</sub>
+- [ ] D1 快取架構：Redis（推薦） / Memcached / 暫不導入
+- [ ] D2 跨語系錯誤訊息：沿用提問者的語言回覆（推薦）
+- [ ] D3 是否先啟用 5% 灰度發布
+- [ ] D4 上線核准策略：自動發布 / 人工覆核
 
-**Keep building after the diagram is generated.** Archify is open source and its output is standalone HTML. Ask your agent to adapt it, connect useful links, or add interactions for your own workflow. Community creations already span team collaboration, travel planning, legal citation checks, contract review, and incident retrospectives. These are just a few examples.
+## 上線前例行檢查（無編號，維持一般勾選清單） {#routine-checks span=5}
 
-One user started with a hand-drawn multi-agent architecture, turned it into an interactive diagram, then added a Kimi execution pool through conversation. Others asked their agent to read a project and brought the resulting architecture into Feishu or DingTalk for team discussion.
+- [ ] 確認正式環境資料庫已完成快照備份
+- [ ] 通知值班團隊切換時段與回滾指令
+````
 
-Another user turned a Shanghai CityWalk guide into a four-day itinerary: switch between days, inspect a stop, and jump to Amap, Xiaohongshu, or Dianping. The author also added arrival check-ins and stop notes, turning the itinerary into a small tool to use during the trip. These extensions were added by the community author for this particular artifact.
+### 貼心細節與無障礙設計
 
-**[▶ Explore the interactive Shanghai CityWalk](https://archify.si/cases/community/shanghai-citywalk.html)**
+- **跨重整持久保存**：每份頁面與面板各自獨立儲存於 `localStorage`（鍵名 `archify-decide:<artifact>:<panelId>`），關閉分頁或重新整理後選項與補充文字依然保留，並同步隱藏核取框的完成狀態。
+- **完整 ARIA 語意**：每個題目使用 `role="radiogroup"`、`role="radio"` 與 `aria-checked`，未作答確認列使用 `role="alert"`，支援鍵盤操作與輔助工具朗讀。
+- **無腳本與列印友善**：停用 JavaScript 或於不執行腳本的預覽器開啟時，清單上方會顯示 `<noscript>` 提示「這份清單需要在瀏覽器中開啟才能選擇」；列印或轉存 PDF 時自動隱藏複製按鈕、計數、提示列與空白補充欄，僅保留清晰紙本紀錄。
 
-[![A community-created four-day Shanghai CityWalk itinerary](docs/assets/community/shanghai-citywalk.png)](https://archify.si/cases/community/shanghai-citywalk.html)
+---
 
-**[▶ Try the interactive version](https://archify.si/cases/community/shanghai-citywalk.html)** · Switch between D1–D4 and click a place to explore.
+## 繁體中文閱讀器支援
 
-<sub>Community artifact · Shanghai CityWalk · Four days of routes and place links</sub>
+原版 Explainer 僅以語系是否開頭為 `zh` 區分中英文，導致 `locale=zh-TW` 頁面仍顯示簡體中文控制項。本專案新增完整的台灣繁體中文詞典（`zhTW`），當頁面設定為 **`zh-TW`、`zh-HK`、`zh-MO` 或 `zh-Hant`** 時自動套用（`zh-CN` 維持簡體，其餘語系維持英文）：
 
-### Download it. Open it. Explore it.
+| 控制項 | 英文（`en`） | 簡體中文（`zh-CN`） | 繁體中文（`zh-TW` / `zh-Hant`） |
+| --- | --- | --- | --- |
+| 結論面板 | Answer | 结论 | **結論** |
+| 匯出選單 | Export / Print / Long image | 导出 / 打印 / 长图 | **匯出 / 列印 / 長圖** |
+| 追問按鈕 | Ask / Copy question | 追问 / 复制追问 | **追問 / 複製追問** |
+| 程式碼差異 | Code changes / Change | 代码改动 / 改动 | **程式碼變更 / 變更** |
+| 決策清單 | Copy answers / Follow recommendation | 复制逐条回复 / 按推荐 | **複製逐條回覆 / 照推薦** |
+| 未作答提醒 | `{n} unanswered item(s) marked above.` | `还有 {n} 题未回答，已标出。` | **`還有 {n} 題未回答，已標出。`** |
 
-The output is a self-contained HTML file. Download it and open it in your browser to use the node details and path exploration included in that artifact. No Archify installation is needed to view it. Send the HTML to someone else and the interactions go with it; external websites and map links need a network connection.
+---
 
-**[Explore the Shanghai CityWalk ↗](https://archify.si/cases/community/shanghai-citywalk.html)** · **[Download HTML ↓](https://github.com/tt-a1i/archify/raw/refs/heads/main/docs/cases/community/shanghai-citywalk.html)**
+## 快速開始與安裝
 
-<sub>Try switching between D1–D4, opening a place card, or following a map link. Times and place information reflect the author's original itinerary.</sub>
-
-## Community and recognition
-
-- **#1 on GitHub Trending's weekly, all-language repository list.** [Ranking screenshot published by the creator on September 1, 2026](https://x.com/t20000622yy/status/2094656813576880285), with all languages and “This week” selected.
-- **Featured and interviewed by QbitAI.** [Project feature](https://www.qbitai.com/2026/09/482469.html) · [The developer's story](https://www.qbitai.com/2026/09/488519.html).
-- **Shared with developer communities.** [midudev's post](https://x.com/midudev/status/2094425974406320207).
-
-<sub>A selection of public coverage, community shares, and historical milestones. Follow the links for dates and sources.</sub>
-
-## Preview
-
-<details>
-<summary>Themes, exports, and share cards</summary>
-
-Same diagram, two themes, one click to switch:
-
-| Dark | Light |
-|---|---|
-| ![Dark theme](docs/assets/archify-dark.png) | ![Light theme](docs/assets/archify-light.png) |
-
-The Export menu copies PNG to the clipboard and downloads static or motion formats:
-
-![Export menu](docs/assets/archify-menu.png)
-
-After tracing a route, **Export → Route Share Card** downloads that authored path as a 1200×630 PNG with the full diagram retained for context.
-
-![Route Share Card showing the exact Users to API Server path with the full architecture retained as context](docs/assets/archify-route-share-card.png)
-
-After tracing authored `Upstream` or `Downstream` reach, **Export → Reach Share Card** captures that exact reading without claiming runtime impact.
-
-![MCO downstream Reach Share Card showing authored relationships from Command Router](docs/assets/mco-runtime-reach-share-card.png)
-
-Open [`examples/web-app.html`](examples/web-app.html) locally to try the complete viewer.
-
-</details>
-
-## Quick start
-
-**Current stable version:** `v3.3.2`. See [Changelog](CHANGELOG.md#332--2026-11-25).
-
-### 1. Install
-
-**With an AI agent**
-
-Paste this to your agent:
-
-```text
-Install Archify for me by reading https://raw.githubusercontent.com/tt-a1i/archify/main/llms.txt
-```
-
-Or install without prompts. Pass one agent, or repeat `--agent` for every switcher target (`cursor`, `codex`, `claude-code`, `opencode`, `github-copilot`). `--copy` copies the skill instead of symlinking:
-
-Cursor only:
+### 1. 取得本專案並安裝為 Agent Skill
 
 ```bash
-npx -y skills@latest add https://archify.si --skill archify --skill archify-pr --agent cursor --global --copy --yes
+git clone https://github.com/moregatest/archify.git
 ```
 
-Or, only if you want all five agents:
+將倉庫中的 `archify/` 資料夾複製（或建立符號連結）至你使用的 Agent 技能目錄（Node.js `>= 18`）：
 
 ```bash
-npx -y skills@latest add https://archify.si --skill archify --skill archify-pr --agent cursor --agent codex --agent claude-code --agent opencode --agent github-copilot --global --copy --yes
+# 例如安裝到 Claude Code / 通用 .agents 技能目錄
+rm -rf ~/.agents/skills/archify ~/.claude/skills/archify
+cp -R archify/archify ~/.agents/skills/archify
+cp -R archify/archify ~/.claude/skills/archify
 ```
 
-The default install includes the `archify-pr` companion. It stays silent for docs, lockfiles, formatting and other small changes and offers a diagram only for material diffs while you prepare a PR. Add `[archify pr: on-demand]` to your agent's global rules file to disable those offers. To keep only `/archify`, remove the companion with `npx -y skills@latest remove archify-pr --agent cursor --global --yes` (omit `--global` for a project-only install). If you already have only `/archify`, add the companion with `npx -y skills@latest add https://archify.si --skill archify-pr --agent cursor --global --copy --yes`.
-
-<details>
-<summary>More installation options and update-check details</summary>
-
-To try without installing:
+### 2. 產出含互動式決策清單的單頁 Explainer
 
 ```bash
-npx skills use tt-a1i/archify@archify --agent codex
+node archify/bin/archify.mjs finalize explainer candidate.archify.md answer.html --json
 ```
 
-[DSH community opt-in](integrations/deepseek-harness/README.md): `dsh plugin --profile web add @tt-a1i/archify-dsh@1.2.0`
-
-The [agent switcher](https://archify.si/start.html?agent=cursor&type=architecture) covers `cursor`, `codex`, `claude-code`, `opencode`, and `github-copilot`.
-
-Archify may GET the fixed stable manifest solely to show an optional reminder; it never downloads or installs updates. Successful checks wait about 24 hours (±20%); active use retries failures after 6, then 24 hours. The server sees normal HTTP metadata (IP and time), but receives no version, Agent, project data, prompts, account/device ID, or ETag. You decide whether and when to update. Set `ARCHIFY_UPDATE_CHECK_DISABLED=1` to disable networking and reminder-state writes. A slow check can finish in the background and show its reminder on the next delivery. When an update is known, delivered pages show a dismissible notice in the top bar on wide diagrams when space allows, and in the footer otherwise. The notice works offline and makes zero network requests. It includes a one-click copy button for an Agent update prompt and a release notes link. Pass `--no-update-notice` or set `ARCHIFY_UPDATE_NOTICE_DISABLED=1` to keep pages unchanged.
-
-</details>
-
-### Stay updated
-
-- **Get release notifications:** select **Watch → Custom → Releases** at the top of this GitHub repository. Starring the project does not subscribe you to release notifications.
-- **See what changed:** [Release notes](https://github.com/tt-a1i/archify/releases).
-- **Use a feed reader:** [Subscribe to the release feed](https://github.com/tt-a1i/archify/releases.atom).
-
-Installations with the update checker also check for newer stable releases during diagram delivery and can show a reminder. Older installations without the checker need a manual update to gain this feature. You choose whether and when to upgrade; Archify never installs updates automatically.
-
-### 2. Start from a description — no repository required
+或直接在對話中請 AI Agent 依 [Explainer 撰寫規範](archify/references/explainer-authoring.md) 產出繁體中文頁面與決策面板：
 
 ```text
-Use Archify to draw: Browser -> API -> Redis cache -> PostgreSQL fallback.
+請用 Archify 做一頁繁體中文（locale=zh-TW）的 Explainer 比較這三個快取方案，
+最後加上一個「請決定」的互動式決策清單（D1~D4），讓我點選後一次複製回覆給你。
 ```
 
-For source evidence, open a repository and ask:
+### 3. 驗證測試
 
-```text
-Analyze this repository, then use archify to create a high-level runtime architecture diagram.
-Show 8–12 core components, one primary path, external dependencies, and trust boundaries.
-Put supporting detail in cards instead of adding more edges.
-```
-
-Archify’s built-in **Architecture Diagnosis** maps repository dependencies as a radial star map and a rotatable 3D model. It also shows issue counts on each component of your architecture diagram, with links to the source behind findings such as dependency cycles and dependencies missing from the diagram. After delivering a repository-backed architecture diagram, Archify ends its summary with what Diagnosis can do, and the diagram has a Code Analysis button that explains it. Diagnosis starts only if you say yes. It runs from the installed Skill with no extra install step. See the [Code Analysis guide](archify/modules/code-analysis/docs/USAGE.md).
-
-```text
-Use archify Code Analysis on this repository: show module coupling, dependency cycles and hotspots.
-```
-
-### 3. Refine in chat
-
-Continue with focused requests such as `add Redis`, `move auth to the left`, or `highlight the rollback path`. Archify keeps the typed source available for targeted iteration.
-
-## Try it in DeepSeek Harness
-
-<p align="center"><a href="integrations/deepseek-harness/README.md"><img src="docs/assets/archify-dsh-lockup.svg" alt="Archify × DSH" width="440" /></a></p>
-
-Archify also runs in [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) through **`@tt-a1i/archify-dsh`**, a community plugin. Version 1.2.0 bundles the Archify 3.3.0 Skill, so one command adds diagrams, one-page answers and Code Analysis to your dsh sessions:
+本 Fork 新增的繁中詞典與決策清單互動行為皆附有自動化單元與瀏覽器測試：
 
 ```bash
-dsh plugin --profile web add @tt-a1i/archify-dsh@1.2.0
+# 渲染器與繁體中文詞典測試
+node --test test/explainer-renderer.test.mjs
+
+# 瀏覽器實機互動測試（需本機安裝 Chrome / Chromium）
+ARCHIFY_EXPLAINER_BROWSER_TESTS=1 node --test test/explainer-browser.test.mjs
 ```
 
-Then ask: `Use the archify skill to map this repository's runtime architecture.`
+### 本 Fork 客製提交紀錄（相較上游基底 `v3.3.2`）
 
-<p align="center"><a href="integrations/deepseek-harness/README.md#install"><img src="https://img.shields.io/badge/Try_Archify_%C3%97_DSH-Install_guide_%E2%86%92-0856F5?style=for-the-badge" alt="Try Archify × DSH: install guide" /></a></p>
+| Commit | 變更說明 |
+| --- | --- |
+| `53c4f5b7` | `feat(explainer)`: 為 `zh-TW`、`zh-HK`、`zh-MO`、`zh-Hant` 新增繁體中文閱讀器詞典 |
+| `86b1a40c` | `feat(explainer)`: 新增互動式決策清單（選項群組、推薦標示、補充欄、`localStorage` 與一鍵複製逐條回覆） |
+| `008ae529` | `feat(explainer)`: 行動裝置 44px 觸控按鈕、`< 760px` 響應式排版、高對比選中態、未作答高亮與頁內確認列、`<noscript>` 提示 |
+| `366b5a3a` | `fix(explainer)`: 修正未作答提示文案以對應提示列所在位置 |
 
-<sub>Community integration for the developer-preview `@deepseek-ai/dsh@0.2.2-rc.5` on Node `^22.19.0 || >=24.0.0`. Not an official DeepSeek product. See the [install guide](integrations/deepseek-harness/README.md) for compatibility, upgrades and removal.</sub>
+---
 
-## Choose the right diagram
+## 致謝與上游支援
 
-<details>
-<summary>Ten diagram types, architecture comparisons, and examples</summary>
+本專案由衷感謝上游原專案 **[tt-a1i/archify](https://github.com/tt-a1i/archify)** 的作者與所有開源貢獻者！
 
+Archify 的核心能力——包含 **10 類原生互動圖表渲染器**（Architecture、Workflow、Sequence、Dataflow、Lifecycle、ERD、Class、Tree、Timeline、Waterfall）、**單檔離線 Explainer 頁面引擎與 4 種視覺樣式**、**Code Analysis 程式碼架構健檢工作台**、**Story 互動導覽與 1080p 影片匯出**，以及 **PR 變更導覽（`archify-pr`）**——全數奠基於上游團隊長期且紮實的開源建置。本 Fork 僅在此優秀基礎上延伸「互動式決策清單」與「繁體中文閱讀器介面」。
 
-| Type | Best for | Include in your prompt |
-|---|---|---|
-| **Architecture** | Components, services, storage, boundaries | Scope, core components, primary path |
-| **Workflow** | CI/CD, approvals, tool calls, runbooks | Participants, order, branches, exceptions |
-| **Sequence** | API calls, cache fallback, auth, async traces | Callers, callees, returns, timing |
-| **Data Flow** | Pipelines, lineage, PII, consumers | Sources, transforms, stores, boundaries |
-| **Lifecycle** | States, retries, waits, terminal outcomes | States, events, retry and cancellation paths |
-| **ERD** | Database schemas: tables, columns, keys, cardinality | Tables, every column with its type, primary/foreign/unique keys, relationship cardinality |
-| **Class** | Classes, interfaces, selected members, type relationships | Types, key members, inheritance and implementations, composition, dependencies |
-| **Tree** | Single-parent hierarchies: repositories, modules, capability breakdowns | Root, levels, what each branch contains |
-| **Timeline** | When things happened: incident reviews, release histories | Timestamps with time zone, events, source lanes, whether times are observed or illustrative |
-| **Waterfall** | Where the time went in one request or agent run | Spans, start times and durations, nesting, whether timings are measured or illustrative |
+如果你想追蹤最新的官方版本、圖表排版引擎改進、新語系與完整功能，請務必前往並支持上游專案：
 
-Architecture's optional `deployment-ownership` profile fails closed when authored owners, region placement, private database scope, or named crossings are missing; it is never implicit and does not inspect live infrastructure. See the [checked deployment proof](https://archify.si/gallery.html#proof-deployment-ownership).
-
-For design or PR review, Architecture Delta compares validated Before / Delta / After snapshots with a machine receipt. Select an authored change or play one finite, viewer-only Review; it infers no impact, risk, or merge safety.
-
-`node archify/bin/archify.mjs compare architecture base.json head.json architecture-delta.html --json`
-
-[![Architecture Delta showing added, removed, changed, and moved authored facts](docs/assets/architecture-delta-proof.jpg)](examples/checkout-platform-delta.html)
-
-Not sure which one fits? Use the [interactive scenario guide](https://archify.si/guide.html), or ask the zero-dependency CLI:
-
-```bash
-node archify/bin/archify.mjs guide "Show an API request with Redis cache miss"
-node archify/bin/archify.mjs guide "Map Kafka topics, consumer groups, replay, and DLQ" --json
-```
-
-Workflow keeps the happy path clear across lanes:
-
-![Workflow example](docs/assets/archify-workflow.png)
-
-Sequence explains one interaction over time:
-
-![Sequence example](docs/assets/archify-sequence.png)
-
-Data Flow makes movement and sensitivity boundaries explicit:
-
-![Data Flow example](docs/assets/archify-dataflow.png)
-
-Lifecycle separates progress, waits, retries, and terminal outcomes:
-
-![Lifecycle example](docs/assets/archify-lifecycle.png)
-
-New in 3.1: ERD, Class, Tree, Timeline and Waterfall.
-
-ERD keeps tables, every column and key, and relationship cardinality together:
-
-![ERD example: an order management schema with customer, order, payment, inventory, product and order item tables grouped by domain](docs/assets/archify-erd.png)
-
-Class shows contracts, selected members, and which types depend on or implement them:
-
-![Class example: OrderService depends on the PaymentGateway interface, implemented by card and wallet gateways](docs/assets/archify-class.png)
-
-Tree shows single-parent containment, such as a capability breakdown:
-
-![Tree example: a payment platform broken down into orders, payments and operations capabilities](docs/assets/archify-tree.png)
-
-Timeline places events on one proportional clock, with a lane per source:
-
-![Timeline example: an illustrative payment incident with release, monitoring and response events on one clock](docs/assets/archify-timeline.png)
-
-Waterfall shows where the time went across nested and overlapping spans:
-
-![Waterfall example: illustrative timing of a checkout request where inventory lookup and discount calculation run concurrently](docs/assets/archify-waterfall.png)
-
-Explore these examples: [`ERD`](https://archify.si/gallery/artifacts/orders.erd.html) · [`Class`](examples/class-payments-rendered.html) · [`Tree`](examples/tree-payment-platform-rendered.html) · [`Timeline`](examples/timeline-payment-incident-rendered.html) · [`Waterfall`](examples/waterfall-checkout-request-rendered.html). The Timeline and Waterfall examples use illustrative data; treat timestamps or durations as real only when they come from logs or traces.
-
-Architecture examples: [`web-app`](examples/web-app.html) · [`Archify pipeline`](examples/archify-repo.html) · [`grid placement`](examples/archify-repo-grid.html) · [`desktop agent`](examples/maka-architecture.html)
-
-</details>
-
-## Why Archify
-
-| Understand the structure | Walk through the story |
-|---|---|
-| Map components, workflows, and relationships from code or a description. | Explore nodes, follow paths, and share any view as a link. |
-| **Extend it your way** | **Share the result** |
-| Keep an editable source and build on the open-source code or generated HTML with your own interactions and use cases. | Share a self-contained HTML file or export images, video, and share cards. |
-
-<details>
-<summary>The engineering behind the experience</summary>
-
-
-- **Layout judgment, with automatic placement when you want it** — the agent chooses hierarchy, spacing, routes, and emphasis. Architecture diagrams can opt into `layout.mode: "auto"`, which places components from their relationships and keeps any positions and routes you author fixed, and shared automatic endpoints spread deterministically instead of piling arrows on one midpoint.
-- **Typed JSON IR** — every renderer-backed mode has a schema and reproducible source.
-- **Atomic validation before delivery** — schema, layout, HTML/SVG, route, and label-to-route clearance checks must all pass before a showcase artifact replaces the last known good output.
-- **Failures come with a repair receipt** — `validate --json` and `deliver --json` return stable rule codes, the exact subject, measured evidence, and only supported repair controls instead of a Node stack or an unstructured retry guess.
-- **Last-good live preview** — an optional desktop loop watches one JSON file, refreshes only after the latest candidate passes every gate, and keeps the previous verified diagram visible when a save is incomplete or invalid.
-- **Truthful interaction** — focus, upstream/downstream reach, exact routes, role comparison, and stories reuse authored nodes and relationships instead of inventing topology or claiming runtime impact.
-- **Source evidence, only when requested** — Evidence-backed Architecture nodes mark themselves `SRC n` and open Git-verified files and line ranges pinned to one public commit; ordinary artifacts stay source-free.
-- **Portable by default** — the result is one HTML file; exports remain full-diagram and free of temporary viewer state.
-
-Archify is not a general-purpose drawing editor or a Mermaid theme. It turns technical intent into a communication artifact.
-
-</details>
-
-## How it works
-
-<details>
-<summary>Generation, validation, preview, and delivery details</summary>
-
-| Step | What happens |
-|---|---|
-| **Generate** | The agent creates typed JSON IR from your description. |
-| **Validate** | Bundled validators and layout rules check the source; failures identify the exact local repair in machine-readable JSON. |
-| **Preview (optional)** | A loopback-only desktop session watches one source and reloads only verified revisions; failures keep the last-good artifact. |
-| **Deliver** | A same-directory candidate is rendered and checked; only a passing artifact atomically replaces the target, then optional `--open` launches that exact file. |
-| **Iterate** | The agent updates the source while unrelated structure stays stable. |
-
-Useful repository commands:
-
-```bash
-cd archify
-node bin/archify.mjs doctor
-node bin/archify.mjs demo /tmp/archify-demo
-node bin/archify.mjs guide "Show CI/CD checks, approval, deploy, and rollback"
-node bin/archify.mjs validate workflow examples/agent-tool-call.workflow.json --quality showcase --json
-node bin/archify.mjs preview workflow examples/agent-tool-call.workflow.json /tmp/workflow.html --quality showcase
-node bin/archify.mjs deliver workflow examples/agent-tool-call.workflow.json /tmp/workflow.html --quality showcase --open --json
-```
-
-`preview` is an explicit loopback-only desktop mode: it watches one JSON file on a random `127.0.0.1` port, keeps the last verified output through failures, stops with Ctrl-C, and adds no generated-HTML runtime. Use `--no-open` for tests or manual URL opening.
-
-`deliver --open` is an opt-in one-shot handoff after commit. Opener failure preserves success; JSON remains on stdout and the absolute fallback path goes to stderr.
-
-On failure, `validate --json` and `deliver --json` emit one JSON object. Apply only each `diagnostics[]` subject's `supportedFixes`, within the Skill's two correction rounds; visual review remains separate.
-
-Settings:
-
-```json
-{
-  "meta": {
-    "locale": "en",
-    "animation": "trace",
-    "visual_preset": "signal-flow"
-  }
-}
-```
-
-`meta.locale` localizes page title, Legend, states/errors, a11y, HTML/SVG `lang`—never authored content. `en`, `zh-CN`, `zh-TW`, `es`, `ko`, `ar`, and `ru` are bundled and need only `meta.locale`; `meta.translations` (canonical message key → translated string) overrides individual keys and keeps the rest of the language. Other languages supply their catalog there (see `archify/examples/locales/`), or the renderer falls back to English and discloses it. Static omits `animation`; `classic` defaults.
-
-</details>
-
-## Explore and share the output
-
-| Action | Control |
-|---|---|
-| Open the factual Diagram Guide | <kbd>?</kbd> |
-| Find and focus a semantic node | <kbd>/</kbd> |
-| Trace upstream/downstream authored reach | Focus a node → `Upstream` / `Downstream` |
-| Probe a directed route and inspect its journey | <kbd>R</kbd> or `PATH` |
-| Compare one or two semantic roles | <kbd>L</kbd> or `LENS` |
-| Open the live overview radar | <kbd>M</kbd> or `MAP` |
-| Enter Presentation Stage | <kbd>F</kbd> |
-| Play a guided story or export it as video (diagrams with a story) | Motion control → `Story` · Export → `Story video` |
-| Choose visual style (`S` cycles) / toggle theme / open Export | <kbd>S</kbd> / <kbd>T</kbd> / <kbd>E</kbd> |
-| Zoom or reset | <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd> |
-
-Stable links can restore `#focus=<id>`, `#focus=<id>&reach=upstream|downstream`, `#relation=<id>`, `#route=<source>~<target>`, and `#lens=<kind>~<kind>`. Live repeats connection flow until paused; semantic previews remain bounded. Motion respects `prefers-reduced-motion` and never enters canonical exports.
-
-The complete generation and viewer contract lives in [`archify/SKILL.md`](archify/SKILL.md).
-
-## Installation options
-
-| Surface | Install location or method | Capability |
-|---|---|---|
-| **Claude Code** | `~/.claude/skills/` or `.claude/skills/` | Full renderer + validation workflow |
-| **Codex CLI** | `~/.agents/skills/` or `.agents/skills/` | Full renderer + validation workflow |
-| **opencode** | `~/.config/opencode/skills/`, `.opencode/skills/`, or `.agents/skills/` | Full renderer + validation workflow |
-| **Claude.ai** | Upload `archify.zip` under Settings → Capabilities → Skills | Depends on Node.js access in the sandbox |
-| **Project Knowledge** | Upload `archify.zip` to the project | Prompt-driven architecture fallback |
-| **Hermes Agent** | Opt-in: `hermes skills install skills-sh/tt-a1i/archify/archify -y` | Community Skill-only integration; Node `>=18`; not a Nous official product. No telemetry. It is not a switcher target. [Details](integrations/hermes-agent/README.md). |
-| **DeepSeek Harness** | Opt-in: `dsh plugin --profile web add @tt-a1i/archify-dsh@1.2.0`. Invoke: `Use the archify skill to map this repository's runtime architecture.` Remove: `dsh plugin --profile web remove @tt-a1i/archify-dsh`. | Community integration for developer-preview `@deepseek-ai/dsh@0.2.2-rc.5`; Node `^22.19.0 \|\| >=24.0.0`; not an official DeepSeek product. No telemetry. Shell files need exact workspace paths, not Web Produced Files. [Details](integrations/deepseek-harness/README.md). |
-
-## Reference and scope
-
-- [Schema reference](archify/schemas/README.md) · [Skill](archify/SKILL.md) · [Examples](archify/examples/) · [Agent cookbook](docs/authoring-cookbook.md)
-- [Changelog](CHANGELOG.md)
-- [Roadmap](ROADMAP.md)
-- [Generated Proof Lab](https://archify.si/gallery.html)
-
-Automatic Mermaid parsing, hosted sharing, and WYSIWYG editing are intentionally outside the current scope. Architecture diagrams can opt into automatic placement with `layout.mode: "auto"`. Other diagram types follow their own renderer rules. For example, Tree computes node positions from the parent relationships you define.
-
-## Community
-
-👋 **Welcome to the Archify Community!**
-
-Connect with other users and developers, share ideas, request features, report bugs, discuss development, and help make Archify better together.
-
-- <img src="docs/assets/community/discord.svg" alt="" width="18" /> [Discord](https://discord.gg/6xWMjgCeUq)
-- <img src="docs/assets/community/wechat.svg" alt="" width="18" /> WeChat: scan the QR code below. WeChat group codes expire periodically; if this one has expired, ask for the current code through Discord or QQ.
-- <img src="docs/assets/community/qq.svg" alt="" width="18" /> QQ group: `1121948602`
-
-<table>
-<tr>
-  <td align="center"><strong><img src="docs/assets/community/wechat.svg" alt="" width="18" /> WeChat</strong><br/><img src="docs/assets/community/wechat-qr.png" alt="Archify Official WeChat group QR code" width="300" height="300" /></td>
-  <td align="center"><strong><img src="docs/assets/community/qq.svg" alt="" width="18" /> QQ</strong><br/><img src="docs/assets/community/qq-qr.png" alt="Archify Official QQ group QR code" width="300" height="300" /></td>
-</tr>
-</table>
-
-<a id="official-services"></a>
-
-## Official channels and third-party services
-
-- **Open-source project:** Current source and packages built from it are available under the [Apache License 2.0](LICENSE); previously published releases retain their original licenses.
-- **Official website:** [archify.si](https://archify.si) currently provides project information, examples, and installation guidance.
-- **Third-party services:** Pricing, data handling, and support are determined by the respective provider. A similar name or domain does not establish an official affiliation.
-
-## License
-
-[Apache-2.0](LICENSE) — free to use, modify, and distribute.
-
-Historical MIT grants remain in effect; see [NOTICE](NOTICE) and [LICENSE-MIT](LICENSE-MIT). Third-party components retain their own licenses. The software license does not change ownership of your authored content or grant general permission to use Archify trademarks.
-
-## Contributing
-
-Building a standalone package on Archify? [Submit it to the community catalog](community/README.md#submitting-a-package); the guide includes a collapsible example and complete Chinese steps.
-
-Issues, pull requests, and real-world diagrams are welcome. Start with the [contribution guide](CONTRIBUTING.md), use the reproducible bug form for failures, or submit a validated diagram through the [community showcase form](https://github.com/tt-a1i/archify/issues/new?template=showcase.yml).&nbsp;·&nbsp;[LINUX&nbsp;DO](https://linux.do)
-
-## Support Archify
-
-If Archify has been useful to you, you can support its continued development. Thank you for helping keep the project going ❤️
-
-<details>
-<summary>Support via WeChat Pay</summary>
-
-Scan the QR code below with WeChat, or save it and open it in WeChat to scan.
-
-<p align="center"><img src="docs/assets/support/wechat-pay.png" alt="WeChat Pay QR code to support the Archify maintainer" width="240" /></p>
-
-</details>
-
-<details>
-<summary>Support via Alipay</summary>
-
-Scan the QR code below with Alipay, or save it and open it in Alipay to scan.
-
-<p align="center"><img src="docs/assets/support/alipay.png" alt="Alipay QR code to support the Archify maintainer (name redacted)" width="240" /></p>
-
-</details>
-
-Using Archify, sharing it, reporting bugs, and contributing improvements are also ways to help.
-
-[Code Analysis: setup and usage](archify/modules/code-analysis/docs/USAGE.md).
-
-## Contributors
-
-Thanks to everyone who helped build Archify. [Go follow them.](https://github.com/tt-a1i/archify/graphs/contributors) ❤️
-
-<p align="center"><a href="https://github.com/tt-a1i/archify/graphs/contributors"><img alt="Archify contributors" src="https://raw.githubusercontent.com/tt-a1i/archify/contributors/contributors.svg" width="1000" /></a></p>
-
-## Star History
-
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/tt-a1i/archify/star-history/assets/star-history-dark.svg" /><img alt="Star History" src="https://raw.githubusercontent.com/tt-a1i/archify/star-history/assets/star-history-light.svg" /></picture></p>
+- **上游 GitHub 倉庫**：[https://github.com/tt-a1i/archify](https://github.com/tt-a1i/archify)（歡迎前往給原專案一顆 ⭐ Star！）
+- **官方網站與範例藝廊**：[https://archify.si](https://archify.si) · [Live Gallery](https://archify.si/gallery.html) · [Scenario Guide](https://archify.si/guide.html)
+- **上游原始文件**：[English README](./README_EN.md) · [简体中文 README](./README_ZH.md) · [日本語 README](./README_JA.md) · [한국어 README](./README_KO.md)
+- **授權條款**：承襲上游採 [Apache License 2.0](./LICENSE) 開源授權，第三方聲明詳見 [NOTICE](./NOTICE) 與 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
