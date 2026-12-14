@@ -774,7 +774,8 @@
       const wide = text.indexOf('：'), narrow = text.search(/:\s/), cut = wide < 0 ? narrow : narrow < 0 ? wide : Math.min(wide,narrow);
       if (cut < 0) return {label:text,options:/是否|要不要|[?？]$/.test(text) ? [t.yes,t.no] : [t.agree,t.disagree]};
       const label = text.slice(0,cut).trim(), rest = text.slice(cut + 1).trim();
-      const parts = rest.split(/\s*／\s*|\s+\/\s+/).map(part=>part.trim()).filter(Boolean);
+      const spaced = /\s+[／/]\s+/;
+      const parts = (spaced.test(rest) ? rest.split(spaced) : rest.split(/\s*／\s*|\s+\/\s+/)).map(part=>part.trim()).filter(Boolean);
       return parts.length > 1 ? {label,options:parts} : {label,detail:rest,options:[t.agree,t.disagree]};
     };
     all('.panel').forEach(panel=>{

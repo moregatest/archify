@@ -773,3 +773,28 @@ test('decision lists accept Chinese punctuation right after item IDs in a real b
   assert.deepEqual(shape.recommended,['收窄（推薦）','一次發（推薦）']);
  } finally { await browser.close(); }
 });
+
+test('decision lists keep unspaced full-width slashes inside options when spaced separators exist',{skip:!chrome},async()=>{
+ const {renderExplainer}=await import('../archify/explainer/render.mjs');
+ const browser=new ChromeVisualBrowser(chrome);
+ try {
+  const doc=formalDocument();doc.meta.locale='zh-TW';
+  doc.panels[0].title='規格決定';
+  doc.panels[0].blocks.push({id:'decisions',type:'list',checklist:true,items:[
+   'K1 機型規格：t4g.medium 約 24 美元／月（推薦） ／ t4g.small 約 12 美元／月',
+   'K2 備援方式：主機／備援同時啟用 / 單機切換',
+   'K3 舊式無空白：甲案（推薦）／乙案／丙案'
+  ]});
+  const html=renderExplainer(doc,{sourceText:JSON.stringify(doc),preparedSources:{sources:{example:{title:'Example'}}}});
+  const file=artifact('decisions-zh-fullwidth-slash',html);
+  await browser.resetPage();await inspectPublicHtml(browser,{artifactPath:file,width:1280,keyboard:false});
+  const shape=await pageValue(browser,`(()=>{const list=document.querySelector('ul.checklist');return {decide:list.classList.contains('decide-list'),options:[...list.querySelectorAll('.decide-chips')].map(g=>[...g.children].map(c=>c.textContent)),recommended:[...list.querySelectorAll('.decide-chip[data-recommended]')].map(c=>c.textContent)};})()`);
+  assert.equal(shape.decide,true);
+  assert.deepEqual(shape.options,[
+   ['t4g.medium 約 24 美元／月（推薦）','t4g.small 約 12 美元／月'],
+   ['主機／備援同時啟用','單機切換'],
+   ['甲案（推薦）','乙案','丙案']
+  ]);
+  assert.deepEqual(shape.recommended,['t4g.medium 約 24 美元／月（推薦）','甲案（推薦）']);
+ } finally { await browser.close(); }
+});
