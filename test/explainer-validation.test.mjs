@@ -97,3 +97,21 @@ test('answer accepts four reasons and local qualifications remain valid in stric
 
  d.answer.reasons=Array(5).fill('Reason');check(d,'schema-maxItems');
 });
+
+test('decision list validation accepts Chinese ID punctuation and guards against silent fallback',async()=>{
+  const {renderExplainer}=await import('../archify/explainer/render.mjs');
+  const okParsed=parseExplainer('# Decision check\n\nPick options.\n\n@meta locale=zh-TW\n\n## Decide {#decide}\n\n- [ ] T1（試跑 D1）收窄預設權限：收窄（推薦） ／ 維持現狀\n- [ ] D126＋D145 合併發版：一次發（推薦） ／ 分開發\n- [ ] D3-1 維持選填：是（推薦） ／ 否');
+  assert.ok(okParsed.document,JSON.stringify(okParsed.diagnostics));
+  assert.equal(validateExplainer(okParsed.document).ok,true);
+  assert.match(renderExplainer(okParsed.document),/class="decide-noscript"/);
+
+  const missingId=parseExplainer('# Missing ID\n\nPick options.\n\n@meta locale=zh-TW\n\n## Decide {#decide}\n\n- [ ] 收窄預設權限：收窄（推薦） ／ 維持現狀\n- [ ] D2 驗證方式：本機驗（推薦） ／ 重跑');
+  check(missingId.document,'decision-list-format');
+
+  const colonAfterId=parseExplainer('# Colon after ID\n\nPick options.\n\n@meta locale=zh-TW\n\n## Decide {#decide}\n\n- [ ] D1：收窄預設權限：收窄（推薦） ／ 維持現狀\n- [ ] D2 驗證方式：本機驗（推薦） ／ 重跑');
+  check(colonAfterId.document,'decision-list-format');
+
+  const plainChecklist=parseExplainer('# Plain checklist\n\nVerify items.\n\n@meta locale=zh-TW\n\n## Checks {#checks}\n\n- [ ] 檢查 A / B 兩個服務日誌\n- [ ] 確認快取已清除');
+  assert.equal(validateExplainer(plainChecklist.document).ok,true);
+  assert.doesNotMatch(renderExplainer(plainChecklist.document),/class="decide-noscript"/);
+});

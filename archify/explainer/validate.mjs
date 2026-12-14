@@ -127,7 +127,17 @@ export function validateExplainer(document, {sourceMap = {}, inputPath, writingM
       if(component==='chart'&&(block.text===undefined)===(block.data===undefined))fail('chart',`${bp}`,component,'A chart has either fence text or a data file, not both or neither.','@chart type=bar data=latency.csv x=day y=p99',panel.id);
       if(component==='chart'&&block.text!==undefined){const chart=compileExplainerChart(block.text);if(chart.error){const before=diagnostics.length;fail('chart',`${bp}/text`,component,chart.error,chart.example,panel.id);if(chart.line>0)diagnostics[before].subject.line+=chart.line-1;}}
       for(const key of ['text','title','label','note','caption','alt'])if(!['diff','snippet','chart'].includes(component)||key!=='text')text(block[key],`${bp}/${key}`,component,panel.id);
-      if(component==='list')block.items.forEach((item,i)=>text(item,`${bp}/items/${i}`,component,panel.id));
+      if(component==='list') {
+        block.items.forEach((item,i)=>text(item,`${bp}/items/${i}`,component,panel.id));
+        if(block.checklist&&block.items.length>1) {
+          const decideId=/^\s*[A-Za-z]{1,3}\d+(?:\s|[（(＋+～~-])/;
+          const hasAnyId=block.items.some(item=>decideId.test(item));
+          const hasRecommended=block.items.some(item=>/(?:（[^）]*(?:推薦|推荐)[^）]*）|\([^)]*(?:推薦|推荐|recommended)[^)]*\))/i.test(item));
+          if(hasAnyId||hasRecommended)block.items.forEach((item,i)=>{
+            if(!decideId.test(item))fail('decision-list-format',`${bp}/items/${i}`,component,'Decision list item is missing a valid leading ID (such as D1, Q2, T1 followed by a space) and would silently fall back to a plain checkbox list.','- [ ] D1 Topic: Option A (recommended) / Option B',panel.id);
+          });
+        }
+      }
       if(component==='facts')block.entries.forEach((item,i)=>{text(item.key,`${bp}/entries/${i}/key`,component,panel.id);text(item.value,`${bp}/entries/${i}/value`,component,panel.id);});
       if(component==='comparison') {
         block.columns.forEach((column,i)=>text(column,`${bp}/columns/${i}`,component,panel.id));text(block.labelColumn,`${bp}/labelColumn`,component,panel.id);

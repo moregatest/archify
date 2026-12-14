@@ -754,3 +754,22 @@ test('browser diagnostics include snippet context and specific repair guidance f
  assert.notEqual(fitDiag.supportedFixes[0],'Repair the reported component and re-render the source.');
  assert.match(fitDiag.supportedFixes[0],/phase lanes|wider panel span/);
 });
+
+test('decision lists accept Chinese punctuation right after item IDs in a real browser',{skip:!chrome},async()=>{
+ const {renderExplainer}=await import('../archify/explainer/render.mjs');
+ const browser=new ChromeVisualBrowser(chrome);
+ try {
+  const doc=formalDocument();doc.meta.locale='zh-TW';
+  doc.panels[0].title='試跑決定';
+  doc.panels[0].blocks.push({id:'decisions',type:'list',checklist:true,items:['T1（試跑 D1）收窄預設權限：收窄（推薦） ／ 維持現狀','D126＋D145 合併發版：一次發（推薦） ／ 分開發']});
+  const html=renderExplainer(doc,{sourceText:JSON.stringify(doc),preparedSources:{sources:{example:{title:'Example'}}}});
+  assert.match(html,/class="decide-noscript"/);
+  const file=artifact('decisions-zh-punct',html);
+  await browser.resetPage();await inspectPublicHtml(browser,{artifactPath:file,width:1280,keyboard:false});
+  const shape=await pageValue(browser,`(()=>{const list=document.querySelector('ul.checklist');return {decide:list.classList.contains('decide-list'),titles:[...list.querySelectorAll('.decide-title')].map(e=>e.textContent),options:[...list.querySelectorAll('.decide-chips')].map(g=>[...g.children].map(c=>c.textContent)),recommended:[...list.querySelectorAll('.decide-chip[data-recommended]')].map(c=>c.textContent)};})()`);
+  assert.equal(shape.decide,true);
+  assert.deepEqual(shape.titles,['T1（試跑 D1）收窄預設權限','D126＋D145 合併發版']);
+  assert.deepEqual(shape.options,[['收窄（推薦）','維持現狀'],['一次發（推薦）','分開發']]);
+  assert.deepEqual(shape.recommended,['收窄（推薦）','一次發（推薦）']);
+ } finally { await browser.close(); }
+});

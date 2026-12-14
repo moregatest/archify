@@ -780,7 +780,7 @@
     all('.panel').forEach(panel=>{
       const list = panel.querySelector('ul.checklist'); if (!list) return;
       const items = [...list.children];
-      if (items.length < 2 || !items.every(item=>/^\s*[A-Za-z]{1,3}\d+\s/.test(item.textContent))) return;
+      if (items.length < 2 || !items.every(item=>/^\s*[A-Za-z]{1,3}\d+(?:\s|[（(＋+～~-])/.test(item.textContent))) return;
       const key = `archify-decide:${root.dataset.artifact}:${panel.id}`;
       let saved = []; try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
       const state = items.map((item,index)=>({...parse(item.textContent),pick:Number.isInteger(saved[index]?.pick) ? saved[index].pick : null,note:typeof saved[index]?.note === 'string' ? saved[index].note : ''}));
