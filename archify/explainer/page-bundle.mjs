@@ -101,6 +101,7 @@ export const EXPLAINER_READER_WORDS = Object.freeze({
       tail: 'Continue from these answers. Leave unanswered items as they are and ask again.',
       noteLabel: 'Note', done: 'Answered', missing: '{n} unanswered, marked above.',
       copyAnyway: 'Copy anyway', goBack: 'Go back and answer',
+      backToList: 'Back to decisions',
       noscript: 'Open this page in a browser to choose answers.',
     }),
     messages: Object.freeze({
@@ -165,6 +166,7 @@ export const EXPLAINER_READER_WORDS = Object.freeze({
       tail: '请按这些回复继续；未回答的项先不要动，并再问一次。',
       noteLabel: '补充', done: '已回答', missing: '还有 {n} 项未回答，已标出。',
       copyAnyway: '照样复制', goBack: '回去补答',
+      backToList: '返回决定清单',
       noscript: '这份清单需要在浏览器中打开才能选择',
     }),
     messages: Object.freeze({
@@ -230,6 +232,7 @@ export const EXPLAINER_READER_WORDS = Object.freeze({
       tail: '請依這些回覆繼續；未回答的項目先不要動，並再問一次。',
       noteLabel: '補充', done: '已回答', missing: '還有 {n} 題未回答，已標出。',
       copyAnyway: '照樣複製', goBack: '回去補答',
+      backToList: '返回決定清單',
       noscript: '這份清單需要在瀏覽器中開啟才能選擇',
     }),
     messages: Object.freeze({

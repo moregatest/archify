@@ -1777,3 +1777,88 @@ test('decision lists keep unspaced full-width slashes inside options when spaced
   assert.deepEqual(shape.recommended,['t4g.medium 約 24 美元／月（推薦）','甲案（推薦）']);
  } finally { await browser.close(); }
 });
+
+test('decision list anchors jump to target panels, offer a return button, and stay out of copied answers',{skip:!chrome},async()=>{
+ const {renderExplainer}=await import('../archify/explainer/render.mjs');
+ const browser=await pool.acquire();
+ try {
+  const doc=formalDocument();doc.meta.locale='zh-TW';
+  doc.panels=[
+   {id:'w-ui-findings',title:'W-UI 檢出問題',blocks:[{id:'ui-body',type:'prose',text:'高危問題摘要與修法。'.repeat(55)}]},
+   {id:'w-kw-findings',title:'W-KW 隔離實測',blocks:[{id:'kw-body',type:'prose',text:'繁中引證命中率實測。'.repeat(55)}]},
+   {id:'decisions',title:'開工前決定清單',blocks:[{id:'decide-list',type:'list',checklist:true,items:[
+    'D1 W-UI 體檢結果處置 [查看 W-UI 問題](block:w-ui-findings)：修 H1～H4（推薦）／全修 9 項',
+    'D2 備機 `buddy-android` 處置 [查看實測細節](block:kw-body)：暫留（推薦）／立刻移除',
+    'D3 是否保留測試腳本 [查看 W-KW 實測](block:w-kw-findings)',
+    'D4 無錨點舊寫法相容：維持現狀（推薦）／另行調整',
+   ]}]},
+  ];
+  const html=renderExplainer(doc,{sourceText:JSON.stringify(doc),preparedSources:{sources:{example:{title:'Example'}}}});
+  const file=artifact('decisions-anchors',html);
+  for(const width of [1280,390]) {
+   await browser.resetPage();
+   const m=await inspectPublicHtml(browser,{artifactPath:file,width,keyboard:false});
+   assert.deepEqual({overflow:m.overflowElements,refs:m.references,occluded:m.occluded,small:m.smallText,errors:m.consoleErrors},{overflow:[],refs:[],occluded:[],small:[],errors:[]},`width=${width}`);
+  }
+  await pageValue(browser,`(()=>{window.written=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText(value){written.push(value);return Promise.resolve();}}});})()`);
+  const structure=await pageValue(browser,`(()=>{
+   const items=[...document.querySelectorAll('.decide-item')];
+   return {
+    titles:items.map(i=>i.querySelector('.decide-title').textContent),
+    chipLabels:items.map(i=>i.querySelector('.decide-chips').getAttribute('aria-label')),
+    noteLabels:items.map(i=>i.querySelector('.decide-note').getAttribute('aria-label')),
+    options:items.map(i=>[...i.querySelectorAll('.decide-chip')].map(c=>c.textContent)),
+    refs:items.map(i=>[...i.querySelectorAll('.decide-ref')].map(a=>({href:a.getAttribute('href'),blockRef:a.dataset.blockRef,text:a.textContent}))),
+    returnHidden:!document.querySelector('.decide-return') || document.querySelector('.decide-return').hidden,
+   };
+  })()`);
+  assert.deepEqual(structure.titles,['D1 W-UI 體檢結果處置','D2 備機 buddy-android 處置','D3 是否保留測試腳本','D4 無錨點舊寫法相容']);
+  assert.deepEqual(structure.chipLabels,structure.titles);
+  assert.deepEqual(structure.noteLabels,structure.titles.map(t=>`${t} · 補充或其他答案`));
+  assert.deepEqual(structure.options[2],['是','否'],'colonless yes/no item keeps yes/no options after stripping anchor');
+  assert.deepEqual(structure.refs,[
+   [{href:'#w-ui-findings',blockRef:'w-ui-findings',text:'查看 W-UI 問題↑'}],
+   [{href:'#kw-body',blockRef:'kw-body',text:'查看實測細節↑'}],
+   [{href:'#w-kw-findings',blockRef:'w-kw-findings',text:'查看 W-KW 實測↑'}],
+   [],
+  ]);
+  assert.equal(structure.returnHidden,true,'return button stays hidden until a decision anchor is used');
+
+  await pageValue(browser,`(()=>{const ref=document.querySelector('.decide-item .decide-ref');ref.scrollIntoView({block:'center'});ref.click();})()`);
+  const jumped=await pageValue(browser,`(()=>{
+   const target=document.querySelector('#w-ui-findings'),btn=document.querySelector('.decide-return');
+   const r=target.getBoundingClientRect();
+   return {flashed:target.classList.contains('decide-target-flash'),topInView:r.top>=-20&&r.top<innerHeight,btnVisible:Boolean(btn)&&!btn.hidden&&getComputedStyle(btn).display==='flex'&&btn.getBoundingClientRect().width>0,btnText:btn?.textContent};
+  })()`);
+  assert.deepEqual(jumped,{flashed:true,topInView:true,btnVisible:true,btnText:'↓返回決定清單'});
+
+  await pageValue(browser,`document.querySelector('.decide-return').click()`);
+  const returned=await pageValue(browser,`(()=>{
+   const item=document.querySelector('.decide-item'),btn=document.querySelector('.decide-return'),r=item.getBoundingClientRect();
+   return {btnHidden:btn.hidden,itemFlashed:item.classList.contains('decide-target-flash'),itemInView:r.top>=0&&r.bottom<=innerHeight+20,focusOnRef:document.activeElement===item.querySelector('.decide-ref')};
+  })()`);
+  assert.deepEqual(returned,{btnHidden:true,itemFlashed:true,itemInView:true,focusOnRef:true});
+
+  await pageValue(browser,`(()=>{
+   const groups=[...document.querySelectorAll('.decide-chips')];
+   groups[0].children[0].click();
+   groups[1].children[1].click();
+   groups[2].children[0].click();
+   groups[3].children[0].click();
+   document.querySelector('.decide-copy').click();
+  })()`);
+  const copied=await pageValue(browser,`new Promise(done=>setTimeout(()=>done(written[0]||''),50))`);
+  const answerLines=copied.split('\n').filter(line=>line.startsWith('- '));
+  assert.deepEqual(answerLines,[
+   '- D1 W-UI 體檢結果處置 → 修 H1～H4（推薦）',
+   '- D2 備機 buddy-android 處置 → 立刻移除',
+   '- D3 是否保留測試腳本 → 是',
+   '- D4 無錨點舊寫法相容 → 維持現狀（推薦）',
+  ]);
+  assert.doesNotMatch(copied,/查看 W-UI 問題|查看實測細節|查看 W-KW 實測|↑/);
+
+  await inspectPublicHtml(browser,{artifactPath:file,width:1280,media:'print',keyboard:false});
+  const printHidden=await pageValue(browser,`[...document.querySelectorAll('.decide-ref,.decide-return')].every(e=>getComputedStyle(e).display==='none')`);
+  assert.equal(printHidden,true,'print hides decision jump links and return button');
+ } finally { await browser.close(); }
+});

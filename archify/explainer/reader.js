@@ -1641,14 +1641,61 @@
   function setupDecisions() {
     const t = words.decide; if (!t) return;
     const recommended = /推薦|推荐|recommended/i;
-    const parse = raw => {
-      const text = raw.trim().replace(/[。.]$/,'');
-      const wide = text.indexOf('：'), narrow = text.search(/:\s/), cut = wide < 0 ? narrow : narrow < 0 ? wide : Math.min(wide,narrow);
-      if (cut < 0) return {label:text,options:/是否|要不要|[?？]$/.test(text) ? [t.yes,t.no] : [t.agree,t.disagree]};
-      const label = text.slice(0,cut).trim(), rest = text.slice(cut + 1).trim();
-      const spaced = /\s+[／/]\s+/;
-      const parts = (spaced.test(rest) ? rest.split(spaced) : rest.split(/\s*／\s*|\s+\/\s+/)).map(part=>part.trim()).filter(Boolean);
-      return parts.length > 1 ? {label,options:parts} : {label,detail:rest,options:[t.agree,t.disagree]};
+    const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const findCut = s => { const w = s.indexOf('：'), n = s.search(/:\s/); return w < 0 ? n : n < 0 ? w : Math.min(w,n); };
+    const parseOptions = (label,rest) => {
+      const clean = label.replace(/\s+/g,' ').trim().replace(/[。.]$/,'');
+      if (rest === null) return {label:clean,options:/是否|要不要|[?？]$/.test(clean) ? [t.yes,t.no] : [t.agree,t.disagree]};
+      const body = rest.trim().replace(/[。.]$/,''), spaced = /\s+[／/]\s+/;
+      const parts = (spaced.test(body) ? body.split(spaced) : body.split(/\s*／\s*|\s+\/\s+/)).map(p=>p.trim()).filter(Boolean);
+      return parts.length > 1 ? {label:clean,options:parts} : {label:clean,detail:body,options:[t.agree,t.disagree]};
+    };
+    const parseItem = item => {
+      const refs = []; let label = '', rest = '', inRest = false;
+      for (const node of (item.querySelector('span') || item).childNodes) {
+        if (!inRest && node.nodeType === 1 && node.matches('a[href^="#"]') && node.getAttribute('href').length > 1) {
+          const text = node.textContent.trim();
+          if (text) refs.push({href:node.getAttribute('href'),text,blockRef:node.dataset.blockRef || ''});
+          continue;
+        }
+        const s = node.textContent || '';
+        if (!inRest && node.nodeType === 3) {
+          const cut = findCut(s);
+          if (cut >= 0) { label += s.slice(0,cut); rest += s.slice(cut + 1); inRest = true; continue; }
+        }
+        if (inRest) rest += s; else label += s;
+      }
+      if (!inRest) { const cut = findCut(label); if (cut >= 0) { rest = label.slice(cut + 1); label = label.slice(0,cut); inRest = true; } }
+      return {...parseOptions(label,inRest ? rest : null),refs};
+    };
+    const flashTimers = new WeakMap();
+    const flashTarget = el => {
+      if (!el) return;
+      clearTimeout(flashTimers.get(el)); el.classList.remove('decide-target-flash'); void el.offsetWidth;
+      el.classList.add('decide-target-flash');
+      flashTimers.set(el,setTimeout(()=>el.classList.remove('decide-target-flash'),1800));
+    };
+    let retBtn, retArrow, retOrigin = null, seenAway = false;
+    const hideReturn = () => { if (retBtn) retBtn.hidden = true; retOrigin = null; seenAway = false; };
+    const ensureReturn = () => {
+      if (retBtn) return retBtn;
+      retBtn = document.createElement('button'); retBtn.type = 'button'; retBtn.className = 'decide-return interactive'; retBtn.hidden = true;
+      retArrow = document.createElement('span'); retArrow.className = 'decide-return-arrow'; retArrow.setAttribute('aria-hidden','true'); retArrow.textContent = '↓';
+      const label = document.createElement('span'); label.textContent = t.backToList || say('Back to decisions','返回决定清单','返回決定清單');
+      retBtn.append(retArrow,label);
+      retBtn.addEventListener('click',()=>{
+        const origin = retOrigin; hideReturn(); if (!origin) return;
+        origin.item.scrollIntoView({block:'center',behavior:reducedMotion() ? 'auto' : 'smooth'});
+        flashTarget(origin.item); origin.link?.focus({preventScroll:true});
+      });
+      window.addEventListener('scroll',()=>{
+        if (!retOrigin || !retBtn || retBtn.hidden) return;
+        const r = retOrigin.item.getBoundingClientRect();
+        if (r.top < -20 || r.bottom > innerHeight + 20) seenAway = true; else if (seenAway) hideReturn();
+      },{passive:true});
+      document.addEventListener('keydown',e=>{ if (e.key === 'Escape' && retBtn && !retBtn.hidden && !document.querySelector('dialog[open]')) hideReturn(); });
+      document.body.append(retBtn);
+      return retBtn;
     };
     all('.panel').forEach(panel=>{
       const list = panel.querySelector('ul.checklist'); if (!list) return;
@@ -1656,7 +1703,7 @@
       if (items.length < 2 || !items.every(item=>/^\s*[A-Za-z]{1,3}\d+(?:\s|[（(＋+～~-])/.test(item.textContent))) return;
       const key = `archify-decide:${root.dataset.artifact}:${panel.id}`;
       let saved = []; try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
-      const state = items.map((item,index)=>({...parse(item.textContent),pick:Number.isInteger(saved[index]?.pick) ? saved[index].pick : null,note:typeof saved[index]?.note === 'string' ? saved[index].note : ''}));
+      const state = items.map((item,index)=>({...parseItem(item),pick:Number.isInteger(saved[index]?.pick) ? saved[index].pick : null,note:typeof saved[index]?.note === 'string' ? saved[index].note : ''}));
       const answered = entry => entry.pick !== null || !!entry.note.trim();
       const count = document.createElement('span'); count.className = 'decide-count interactive';
       const countEnd = document.createElement('span'); countEnd.className = 'decide-count';
@@ -1707,7 +1754,33 @@
         });
         const note = document.createElement('input'); note.type = 'text'; note.className = 'decide-note'; note.placeholder = t.note; note.value = entry.note; note.setAttribute('aria-label',`${entry.label} · ${t.note}`);
         note.addEventListener('input',()=>refit(item,()=>{ entry.note = note.value; sync(); }));
-        item.classList.add('decide-item'); item.replaceChildren(title);
+        item.classList.add('decide-item');
+        if (entry.refs.length) {
+          const row = document.createElement('div'); row.className = 'decide-row';
+          const group = document.createElement('span'); group.className = 'decide-refs';
+          entry.refs.forEach(ref=>{
+            let id = ref.href.slice(1); try { id = decodeURIComponent(id); } catch {}
+            const init = id ? document.getElementById(id) : null;
+            const link = document.createElement('a'); link.className = 'decide-ref'; link.href = ref.href;
+            if (ref.blockRef) link.dataset.blockRef = ref.blockRef;
+            const txt = document.createElement('span'); txt.textContent = ref.text;
+            const arr = document.createElement('span'); arr.className = 'decide-ref-arrow'; arr.setAttribute('aria-hidden','true');
+            arr.textContent = init && (item.compareDocumentPosition(init) & Node.DOCUMENT_POSITION_FOLLOWING) ? '↓' : '↑';
+            link.append(txt,arr);
+            link.addEventListener('click',e=>{
+              if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              const target = id ? document.getElementById(id) : null; if (!target) return;
+              e.preventDefault();
+              const btn = ensureReturn(); retOrigin = {item,link}; seenAway = false;
+              retArrow.textContent = (item.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) ? '↑' : '↓';
+              btn.hidden = false;
+              target.scrollIntoView({block:target.classList.contains('panel') ? 'start' : 'center',behavior:reducedMotion() ? 'auto' : 'smooth'});
+              flashTarget(target);
+            });
+            group.append(link);
+          });
+          row.append(title,group); item.replaceChildren(row);
+        } else item.replaceChildren(title);
         if (entry.detail) { const detail = document.createElement('p'); detail.className = 'decide-detail'; detail.textContent = entry.detail; item.append(detail); }
         item.append(chips,note);
         if (box) { box.hidden = true; item.append(box); }

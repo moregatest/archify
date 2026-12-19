@@ -1540,8 +1540,9 @@ function matchesKnownReaderWordsLocale(val, langAttr, requiresMessages) {
   const lang = String(langAttr || '');
   const expectedKey = !lang.startsWith('zh') ? 'en' : /^zh-(tw|hk|mo|hant)\b/i.test(lang) ? 'zhTW' : 'zh';
   const { messages: expected, decide: expectedDecide, ...legacy } = EXPLAINER_READER_WORDS[expectedKey];
+  const { backToList: _backToList, ...legacyDecide } = expectedDecide;
   return deepEqualPlainJson(rest, legacy)
-    && (decide === undefined || deepEqualPlainJson(decide, expectedDecide))
+    && (decide === undefined || deepEqualPlainJson(decide, expectedDecide) || deepEqualPlainJson(decide, legacyDecide))
     && (messages === undefined ? !requiresMessages : deepEqualPlainJson(messages, expected));
 }
 

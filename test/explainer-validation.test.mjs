@@ -322,3 +322,17 @@ test('decision list validation accepts Chinese ID punctuation and guards against
   assert.equal(validateExplainer(plainChecklist.document).ok,true);
   assert.doesNotMatch(renderExplainer(plainChecklist.document),/class="decide-noscript"/);
 });
+
+test('decision list block references validate target IDs and render anchor links',async()=>{
+  const {renderExplainer}=await import('../archify/explainer/render.mjs');
+  const valid=parseExplainer('# Anchor check\n\nPick options.\n\n@meta locale=zh-TW\n\n## Findings {#findings}\n\n@prose id=detail-note\nDetail text.\n\n## Decide {#decide}\n\n- [ ] D1 體檢處置 [查看問題](block:findings)：先修高危（推薦）／全修\n- [ ] D2 是否同步處理 [查看細節](block:detail-note)');
+  assert.ok(valid.document,JSON.stringify(valid.diagnostics));
+  assert.equal(validateExplainer(valid.document).ok,true);
+  const html=renderExplainer(valid.document);
+  assert.match(html,/href="#findings" data-block-ref="findings">查看問題<\/a>/);
+  assert.match(html,/href="#detail-note" data-block-ref="detail-note">查看細節<\/a>/);
+
+  const broken=parseExplainer('# Broken anchor\n\nPick options.\n\n@meta locale=zh-TW\n\n## Decide {#decide}\n\n- [ ] D1 體檢處置 [查看問題](block:missing-panel)：先修高危（推薦）／全修\n- [ ] D2 驗證方式：本機驗（推薦）／重跑');
+  assert.ok(broken.document,JSON.stringify(broken.diagnostics));
+  check(broken.document,'unresolved-reference');
+});
