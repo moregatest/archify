@@ -259,7 +259,7 @@ node --test test/explainer-renderer.test.mjs
 ARCHIFY_EXPLAINER_BROWSER_TESTS=1 node --test test/explainer-browser.test.mjs
 ```
 
-### 本 Fork 客製提交紀錄（相較上游基底 `v3.3.2`）
+### 本 Fork 客製提交紀錄（相較上游基底 `v3.4.0`）
 
 | Commit | 變更說明 |
 | --- | --- |
@@ -267,6 +267,9 @@ ARCHIFY_EXPLAINER_BROWSER_TESTS=1 node --test test/explainer-browser.test.mjs
 | `86b1a40c` | `feat(explainer)`: 新增互動式決策清單（選項群組、推薦標示、補充欄、`localStorage` 與一鍵複製逐條回覆） |
 | `008ae529` | `feat(explainer)`: 行動裝置 44px 觸控按鈕、`< 760px` 響應式排版、高對比選中態、未作答高亮與頁內確認列、`<noscript>` 提示 |
 | `366b5a3a` | `fix(explainer)`: 修正未作答提示文案以對應提示列所在位置 |
+| `08a5e74f` / `1564d016` | `fix(explainer)`: 提示列、手動複製框出現或選取長選項換行時重新規劃面板版面 |
+| `fda017ee` | 修正說明頁決定清單對中文標點的辨識並新增防靜默退化守門 |
+| `63abd47d` | `fix(explainer)`: 決策清單有空白分隔符時保留選項內緊連全形斜線 |
 
 ---
 

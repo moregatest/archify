@@ -128,6 +128,79 @@ function passingBrowserCheck({ output, artifact, deliveryReceiptId, outDir }) {
   };
 }
 
+test('Explainer finalize rejects incomplete browser receipts without Chrome', async t => {
+  const directory = workspace(t);
+  const input = path.join(directory, 'explainer.json');
+  const output = path.join(directory, 'explainer.html');
+  const source = JSON.stringify({
+    schema_version: 1, diagram_type: 'explainer', meta: { id: 'page', title: 'Delivery checks' },
+    answer: { summary: 'Delivery uses evidence from four desktop viewports.' },
+    panels: [{ id: 'panel', title: 'Evidence', blocks: [{ id: 'prose', type: 'prose', text: 'Each viewport has its own report.' }] }],
+    sources: [],
+  });
+  fs.writeFileSync(input, source);
+  const delivery = passingDelivery({ input, output, source, type: 'explainer' });
+  const bound = { output, artifact: delivery.artifact, deliveryReceiptId: delivery.receiptId };
+  const checked = passingCheck(bound);
+  const browser = {
+    ...passingBrowserCheck({ ...bound, outDir: directory }),
+    family: 'explainer',
+    viewportPolicy: 'explainer-desktop-v1',
+  };
+  const themes = ['light', 'dark'];
+  const observations = [1280, 1440].flatMap(width => themes.map(theme => ({ width, theme, ok: true })));
+  const viewports = observations.map(entry => ({ ...entry, height: 900 }));
+  browser.containment.viewports = viewports;
+  browser.readability.viewports = viewports.map(entry => ({ ...entry, readabilityOk: true }));
+  browser.viewerChrome.viewports = viewports.map(entry => ({ ...entry, viewerChromeOk: true }));
+  browser.themeStates.viewports = viewports.map(({ theme, ...entry }) => ({
+    ...entry, requestedTheme: theme, resolvedTheme: theme,
+  }));
+  for (const name of ['commonQa', 'interactions', 'references']) {
+    browser[name] = { status: 'pass', observations: structuredClone(observations) };
+  }
+  browser.noJavaScript = { status: 'pass', observations: observations.map(row => ({
+    ...row, states: themes.map(theme => ({ theme, ok: true })),
+  })) };
+  browser.print = { status: 'pass', observations: [1280, 1440].map(width => ({ width, ok: true })) };
+
+  function replay(observed) {
+    const receipts = { deliver: delivery, check: checked, 'browser-check': observed };
+    return runFinalize({
+      cliPath: '/fake/archify.mjs', type: 'explainer', input, output, browserCheck: true, updateNotice: false,
+      runCommand: ({ stage }) => result(receipts[stage]),
+    });
+  }
+  const complete = await replay(browser);
+  assert.equal(complete.exitCode, 0, JSON.stringify(complete.receipt.diagnostics));
+  const reversed = structuredClone(browser);
+  for (const group of Object.values(reversed)) {
+    group?.viewports?.reverse();
+    group?.observations?.reverse();
+  }
+  assert.equal((await replay(reversed)).exitCode, 0);
+  for (const [name, tamper] of [
+    ['containment missing a viewport', b => { b.containment.viewports.pop(); }],
+    ['readability failed at one viewport', b => { b.readability.viewports[0].readabilityOk = false; }],
+    ['viewer chrome failed at one viewport', b => { b.viewerChrome.viewports[0].viewerChromeOk = false; }],
+    ['resolved theme differs from the requested theme', b => { b.themeStates.viewports[0].resolvedTheme = 'wrong'; }],
+    ['common QA missing a viewport', b => { b.commonQa.observations.pop(); }],
+    ['interactions repeats one viewport', b => { b.interactions.observations.fill(b.interactions.observations[0]); }],
+    ['references measured at one viewport', b => { b.references.observations.splice(1); }],
+    ['no-JavaScript states missing', b => { delete b.noJavaScript.observations[0].states; }],
+    ['no-JavaScript dark state failed', b => { b.noJavaScript.observations[0].states.find(state => state.theme === 'dark').ok = false; }],
+    ['print measured at only one width', b => { b.print.observations = b.print.observations.filter(row => row.width === 1280); }],
+    ['print included an out-of-policy width', b => { b.print.observations.push({ width: 1024, ok: true }); }],
+  ]) {
+    const altered = structuredClone(browser);
+    tamper(altered);
+    const { exitCode, receipt } = await replay(altered);
+    assert.equal(exitCode, 1, name);
+    assert.equal(receipt.stages['browser-check'].status, 'fail', name);
+    assert.equal(receipt.diagnostics[0]?.code, 'finalize/invalid-stage-receipt', name);
+  }
+});
+
 test('finalize reuses delivery validation, runs one build, and keeps full stage receipts out of its compact summary', async t => {
   const directory = workspace(t);
   const input = path.join(directory, 'diagram.json');
@@ -398,6 +471,142 @@ test('compact success retains route-quality review signals without claiming perc
   assert.equal('visualReviewRecommendation' in uncomplicated, false);
 });
 
+test('finalize suggests releasing optional grid pins only for editable diagrams with measured route issues', () => {
+  const relationship = { from: 'a', to: 'b' };
+  const cases = [
+    {
+      type: 'dataflow', pinned: { nodes: [{ id: 'a', stage: 0, row: 0 }] }, free: { nodes: [{ id: 'a', stage: 0 }] },
+      metrics: { resolvedCrossovers: 1 }, fields: /nodes\[\]\.row/,
+      routeReview: { crossings: [{ left: relationship, right: { from: 'c', to: 'd' } }], detours: [] },
+    },
+    {
+      type: 'class', pinned: { types: [{ id: 'a', row: 0, col: 0 }] }, free: { types: [{ id: 'a' }] },
+      metrics: { routesOverSuggestedBends: 1 }, fields: /types\[\]\.row.*types\[\]\.col/,
+      routeReview: { crossings: [], detours: [{ relationship, bends: 3 }] },
+    },
+  ];
+  for (const { type, pinned, free, metrics, fields, routeReview } of cases) {
+    const review = (candidate, signals, frozen = false) => compactFinalizeReceipt({
+      ok: true, type, stages: { check: { receipt: { composition: { metrics: signals, routeReview } } } },
+    }, { candidateBytes: Buffer.from(JSON.stringify(candidate)), frozen }).visualReviewRecommendation;
+    const editable = review(pinned, metrics);
+    assert.match(editable.repair, fields);
+    assert.match(editable.repair, /relationship.*member.*source/i);
+    assert.match(editable.repair, /rerun finalize/i);
+    const frozen = review(pinned, metrics, true);
+    assert.deepEqual(frozen.affectedRoutes, editable.affectedRoutes);
+    assert.match(frozen.repair, /unchanged/);
+    assert.doesNotMatch(frozen.repair, fields);
+    assert.doesNotMatch(review(free, metrics).repair, fields);
+    if (type === 'class') assert.doesNotMatch(review({ types: [{ pos: [0, 0] }] }, metrics).repair, fields);
+    assert.match(review(pinned, { routesOverSuggestedStretch: 1 }).repair, fields);
+    assert.equal(review(pinned, {}), undefined);
+  }
+});
+
+test('finalize reports unattributed Waterfall time without editing or failing a valid trace', async t => {
+  const directory = workspace(t);
+  const input = path.join(directory, 'candidate.json');
+  const output = path.join(directory, 'diagram.html');
+  const source = JSON.stringify({
+    schema_version: 1, diagram_type: 'waterfall', meta: { title: 'Read records', evidence: 'illustrative' },
+    spans: [
+      { id: 'request', name: 'Read records', start: 0, end: 96 },
+      { id: 'close', name: 'Close', parent: 'request', start: 86, duration: 10 },
+      { id: 'read', name: 'Read', parent: 'request', start: 0, end: 40 },
+      { id: 'format', name: 'Format', parent: 'request', start: 40, duration: 12 },
+    ],
+  });
+  fs.writeFileSync(input, source);
+  const deliver = passingDelivery({ input, output, source, type: 'waterfall' });
+  const bound = { output, artifact: deliver.artifact, deliveryReceiptId: deliver.receiptId };
+  const stages = { deliver, check: passingCheck(bound), 'browser-check': passingBrowserCheck(bound) };
+  for (const frozen of [false, true]) {
+    const { exitCode, summary } = await runFinalize({
+      cliPath: '/fake/archify.mjs', type: 'waterfall', input, output, updateNotice: false,
+      env: { ARCHIFY_UPDATE_CHECK_DISABLED: '1' },
+      candidateSha256: frozen ? deliver.specification.sha256 : undefined,
+      runCommand: ({ stage }) => result(stages[stage]),
+    });
+    assert.equal(exitCode, 0);
+    assert.equal(summary.status, 'pass');
+    assert.deepEqual(summary.diagnostics, []);
+    assert.equal(summary.visualReview, 'not-requested');
+    assert.equal(fs.readFileSync(input, 'utf8'), source);
+    assert.deepEqual(JSON.parse(fs.readFileSync(summary.evidence.summaryReceipt)), summary);
+    const review = summary.timingReviewRecommendation;
+    assert.deepEqual(review.evidence, {
+      parentId: 'request', parentLabel: 'Read records', start: 52, end: 86,
+      duration: 34, parentDuration: 96, unit: 'ms', share: 34 / 96,
+    });
+    assert.match(review.reason, /35\.42%/);
+    assert.match(review.repair, /instrumentation.*unattributed time/i);
+    assert.match(review.repair, /preserve measured spans/i);
+    if (frozen) assert.match(review.repair, /unchanged/);
+  }
+});
+
+test('Waterfall review uses the largest internal gap in merged, clipped direct children and includes exactly 25%', () => {
+  const review = (children, parent = { start: 10, duration: 100 }) => {
+    const spans = [
+      { id: 'root', name: 'Batch', ...parent },
+      ...children.map((child, i) => ({ id: 'c' + i, parent: 'root', ...child })),
+    ];
+    const candidateBytes = Buffer.from(JSON.stringify({ meta: { unit: 'us', evidence: 'measured' }, spans }));
+    return compactFinalizeReceipt({ ok: true, type: 'waterfall' }, { candidateBytes }).timingReviewRecommendation;
+  };
+  const gap = review([
+    { start: 0, end: 20 }, { start: 30, end: 50 }, { start: 75, end: 120 },
+    { start: 50, end: 75, parent: 'c1' },
+  ]);
+  assert.deepEqual(gap.evidence, {
+    parentId: 'root', parentLabel: 'Batch', start: 50, end: 75,
+    duration: 25, parentDuration: 100, unit: 'us', share: 0.25,
+  });
+  assert.equal(review([
+    { start: 0, end: 20 }, { start: 70, end: 100 }, { start: 20, status: 'incomplete' },
+  ], { start: 0, end: 100 }), undefined, 'an incomplete child covering the gap suppresses unattributed time');
+  const trimmedByIncomplete = review([
+    { start: 0, end: 20 }, { start: 70, end: 100 }, { start: 50, status: 'incomplete' },
+  ], { start: 0, end: 100 });
+  assert.deepEqual(trimmedByIncomplete.evidence, {
+    parentId: 'root', parentLabel: 'Batch', start: 20, end: 50,
+    duration: 30, parentDuration: 100, unit: 'us', share: 0.3,
+  });
+  const instant = review([
+    { start: 10, end: 10 }, { start: 75, end: 100 },
+  ], { start: 0, end: 100 });
+  assert.deepEqual(instant.evidence, {
+    parentId: 'root', parentLabel: 'Batch', start: 10, end: 75,
+    duration: 65, parentDuration: 100, unit: 'us', share: 0.65,
+  });
+  const largest = review([{ start: 10, end: 20 }, { start: 45, end: 50 }, { start: 80, end: 100 }]);
+  assert.equal(largest.evidence.duration, 30, 'a later gap can be larger than the first qualifying gap');
+  const nested = review([
+    { start: 20, end: 60 }, { parent: 'c0', start: 20, end: 30 }, { parent: 'c0', start: 40, end: 60 },
+  ]);
+  assert.equal(nested.evidence.parentId, 'c0', 'a quarter of a nested span can be less than a quarter of the trace');
+  assert.equal(nested.evidence.share, 0.25);
+  const fractional = review([{ start: 5, end: 5.2 }, { start: 5.3, end: 5.4 }], { start: 5, end: 5.4 });
+  assert.match(fractional.reason, /0\.1 us.*25(?:\.00)?%/);
+  const shiftedQuarter = review([{ start: 5000, end: 5000.1 }, { start: 5000.2, end: 5000.4 }], { start: 5000, end: 5000.4 });
+  assert.equal(shiftedQuarter.evidence.start, 5000.1);
+  assert.equal(shiftedQuarter.evidence.end, 5000.2);
+  assert.equal(review([{ start: 5000, end: 5000.1001 }, { start: 5000.2, end: 5000.4 }],
+    { start: 5000, end: 5000.4 }), undefined, 'sub-quarter gap at 5000 ms offset stays excluded');
+  const offset = 1e16;
+  assert.equal(review([{ start: offset, end: offset + 2 }, { start: offset + 4, end: offset + 10 }],
+    { start: offset, duration: 10 }), undefined, 'a large offset cannot turn a 20% gap into a quarter');
+  assert.equal(review([{ start: 10, end: 40 }, { start: 64.99, end: 110 }]), undefined);
+  assert.equal(review([{ start: 10, end: 80 }, { start: 15, end: 20 }, { start: 75, end: 110 }]), undefined);
+  assert.equal(review([{ start: 0, end: 5 }, { start: 45, end: 55 }, { start: 120, end: 130 }]), undefined);
+  assert.equal(review([{ start: 10, end: 20 }, { start: 80, end: 90 }], { start: 0, status: 'incomplete' }), undefined);
+  assert.equal(review([
+    { start: 10, end: 28.25 }, { start: 28.25, end: 42.5 },
+    { start: 42.5, end: 76.75 }, { start: 76.75, end: 110 },
+  ]), undefined);
+});
+
 test('compact leading-space advice preserves successful gates and optional visual review', () => {
   const leadingSpace = { occupiedTop: 181, emptyTopPx: 181, canvasHeight: 576,
     emptyTopRatio: 181 / 576, reviewSuggested: true };
@@ -413,6 +622,9 @@ test('compact leading-space advice preserves successful gates and optional visua
   assert.deepEqual(compact.layoutReviewRecommendation.evidence, leadingSpace);
   assert.match(compact.layoutReviewRecommendation.repair, /user-fixed geometry/);
   assert.match(compact.layoutReviewRecommendation.repair, /No screenshot is required/);
+  const frozen = compactFinalizeReceipt(receipt, { frozen: true }).layoutReviewRecommendation;
+  assert.deepEqual(frozen.evidence, leadingSpace);
+  assert.match(frozen.repair, /unchanged/);
   leadingSpace.reviewSuggested = false;
   assert.equal('layoutReviewRecommendation' in compactFinalizeReceipt(receipt), false);
   leadingSpace.reviewSuggested = true;
@@ -424,15 +636,20 @@ test('compact success bounds review context and preserves relationship identity'
   const detours = [{ relationship: { id: 'return', from: 'worker', to: 'api' }, bends: 4, stretch: 1.5,
     directCorridorBlockers: [{ id: 'store', label: 'Shared store', box: [100, 40, 80, 50] }],
   }];
-  const compact = compactFinalizeReceipt({ ok: true, stages: { check: { receipt: { composition: {
+  const receipt = { ok: true, type: 'architecture', stages: { check: { receipt: { composition: {
     metrics: { resolvedCrossovers: 10, routesOverSuggestedBends: 1 }, routeReview: { crossings, detours },
-  } } } } });
+  } } } } };
+  const compact = compactFinalizeReceipt(receipt);
   assert.deepEqual(compact.visualReviewRecommendation.affectedRoutes, {
     crossings: crossings.slice(0, 8), detours, truncated: true,
   });
   assert.equal(crossings.length, 10, 'compaction does not truncate the full evidence');
   assert.equal(compact.visualReview, 'not-requested');
   assert.match(compact.visualReviewRecommendation.repair, /architecture-layout-repair\.md/);
+  const frozen = compactFinalizeReceipt(receipt, { frozen: true }).visualReviewRecommendation;
+  assert.deepEqual(frozen.affectedRoutes, compact.visualReviewRecommendation.affectedRoutes);
+  assert.equal(frozen.hints, undefined, 'a frozen handoff keeps evidence without node-move hints');
+  assert.match(frozen.repair, /unchanged/);
 });
 
 test('compact success turns route evidence into node-move hints that keep relationships', () => {
@@ -537,6 +754,61 @@ test('compact failure summaries count omitted entries by code with repeated subj
     const summary = compactFinalizeReceipt({ ...receipt, diagnostics: entries }).diagnosticSummary;
     assert.equal('omittedByCode' in summary, false);
   }
+});
+
+test('compact finalize moves a repair owner ahead of duplicate diagnostics and rebases sibling references', () => {
+  const subject = { path: '/components/0/size' };
+  const ordinary = { code: 'layout/size', message: 'Ordinary diagnostic', subject };
+  const owner = { ...ordinary, message: 'Repair owner', evidence: { verifiedRepair: { kind: 'optional-component-size' } } };
+  const sibling = {
+    code: 'layout/label', message: 'Sibling', subject,
+    evidence: { verifiedRepairIndex: 1 },
+    supportedFixes: ['If the size can change, apply the verifiedRepair bundle in diagnostics[1] together.'],
+  };
+  const diagnostics = [ordinary, owner, sibling];
+  const original = structuredClone(diagnostics);
+  const summary = compactFinalizeReceipt({ ok: false, diagnostics });
+  assert.deepEqual(summary.diagnostics.map(({ message }) => message), ['Repair owner', 'Sibling', 'Ordinary diagnostic']);
+  assert.equal(summary.diagnostics[1].evidence.verifiedRepairIndex, 0);
+  assert.equal(summary.diagnostics[1].supportedFixes[0], sibling.supportedFixes[0].replace('[1]', '[0]'));
+  assert.deepEqual(diagnostics, original);
+});
+
+test('compact finalize retains owners referenced by index and path when the summary is full', () => {
+  const diagnostics = Array.from({ length: 10 }, (_, index) => ({
+    code: `layout/check-${index}`, message: `Failure ${index}`, subject: { path: `/checks/${index}` },
+  }));
+  const indexFix = 'If approved, apply the verifiedRepair bundle on diagnostics[8] together.';
+  const pathFix = 'If approved, apply the verifiedRepair bundle on /checks/9 together.';
+  diagnostics[0].evidence = { verifiedRepairIndex: 8 };
+  diagnostics[0].supportedFixes = [indexFix];
+  diagnostics[1].evidence = { verifiedRepairAt: '/checks/9' };
+  diagnostics[1].supportedFixes = [pathFix];
+  for (const index of [8, 9]) diagnostics[index].evidence = { verifiedRepair: { kind: 'optional-viewbox-removal' } };
+  const summary = compactFinalizeReceipt({ ok: false, diagnostics });
+  const [byIndex, byPath] = summary.diagnostics;
+  const index = byIndex.evidence.verifiedRepairIndex;
+  assert.equal(summary.diagnostics[index].code, 'layout/check-8');
+  assert.equal(summary.diagnostics[index].evidence.verifiedRepair.kind, 'optional-viewbox-removal');
+  assert.deepEqual(byIndex.supportedFixes, [indexFix.replace('[8]', `[${index}]`)]);
+  assert.ok(summary.diagnostics.some(({ subject, evidence }) => subject.path === byPath.evidence.verifiedRepairAt && evidence?.verifiedRepair));
+  assert.deepEqual(byPath.supportedFixes, [pathFix]);
+  assert.deepEqual(summary.diagnosticSummary, {
+    total: 10, shown: 8, truncated: true, omittedByCode: { 'layout/check-6': 1, 'layout/check-7': 1 },
+  });
+});
+
+test('compact finalize removes dangling bundle instructions and preserves independent advice', () => {
+  const { diagnostics } = compactFinalizeReceipt({ ok: false, diagnostics: [{
+    code: 'layout/label', message: 'Sibling', evidence: { verifiedRepairIndex: 1, verifiedRepairAt: '/meta/viewBox', width: 720 },
+    supportedFixes: [
+      'If the canvas can change, apply the verifiedRepair bundle in diagnostics[1] together.',
+      'If the canvas can change, apply the verifiedRepair bundle on /meta/viewBox together.',
+      'Move the label into the canvas.',
+    ],
+  }] });
+  assert.deepEqual(diagnostics[0].evidence, { width: 720 });
+  assert.deepEqual(diagnostics[0].supportedFixes, ['Move the label into the canvas.']);
 });
 
 test('merged viewport-overflow diagnostics preserve each subject, evidence, and detection source', async t => {
@@ -1044,6 +1316,96 @@ test('finalize rejects a delivery type mismatch before checking a different diag
   });
 });
 
+test('finalize binds the prepared Explainer, input and final sidecar to the delivery', async t => {
+  const directory = workspace(t);
+  const input = path.join(directory, 'page.json');
+  const copy = path.join(directory, 'copy.json');
+  const output = path.join(directory, 'page.html');
+  const source = JSON.stringify({ schema_version: 1, diagram_type: 'explainer', meta: { title: 'Receipt' }, panels: [] });
+  for (const file of [input, copy]) fs.writeFileSync(file, source);
+  const dependency = { kind: 'diagram-spec', id: 'flow', inline: true, ...artifactIdentity('{}') };
+  const preparedExplainer = {
+    digest: artifactIdentity(source).sha256,
+    dependencies: [{ ...dependency, contentBase64: Buffer.from('{}').toString('base64') }],
+  };
+  const expected = { preparedSha256: preparedExplainer.digest, dependencies: [dependency] };
+  for (const [name, code, failedStage, warn] of [
+    ['current'],
+    ['delivery input', 'finalize/candidate-changed-during-delivery', 'validate'],
+    ['delivery bundle', 'finalize/prepared-evidence-mismatch', 'deliver'],
+    ['delivery dependencies', 'finalize/prepared-evidence-mismatch', 'deliver'],
+    ['sidecar input', 'finalize/final-artifact-mismatch', 'finalize'],
+    ['sidecar specification', 'finalize/final-artifact-mismatch', 'finalize'],
+    ['sidecar dependencies', 'finalize/final-artifact-mismatch', 'finalize'],
+    ['delivery input', 'finalize/candidate-changed-during-delivery', 'validate', true],
+    ['delivery dependencies', 'finalize/prepared-evidence-mismatch', 'deliver', true],
+  ]) {
+    const label = warn ? `${name} with a Showcase warning` : name;
+    const stages = [];
+    let delivery;
+    let sidecar;
+    const finalized = await runFinalize({
+      cliPath: '/fake/archify.mjs', type: 'explainer', input, output, preparedExplainer,
+      runCommand: ({ stage }) => {
+        stages.push(stage);
+        if (stage === 'deliver') {
+          delivery = passingDelivery({ input, output, source, type: 'explainer' });
+          delivery.explainer = structuredClone(expected);
+          if (name === 'delivery input') delivery.input = copy;
+          if (name === 'delivery bundle') delivery.explainer.preparedSha256 = artifactIdentity('old').sha256;
+          if (name === 'delivery dependencies') delivery.explainer.dependencies.push({ id: 'old' });
+          if (warn) {
+            delivery.validation.warnings = 1;
+            delivery.validation.compositionIssues = [{
+              severity: 'warning', code: 'composition/viewport-height', detail: 'Reduce height.',
+            }];
+          }
+          return result(delivery);
+        }
+        sidecar = { ...delivery, status: 'current', explainer: structuredClone(expected) };
+        if (name === 'sidecar input') sidecar.input = copy;
+        if (name === 'sidecar specification') sidecar.specification = artifactIdentity('other');
+        if (name === 'sidecar dependencies') sidecar.explainer.dependencies.push({ id: 'old' });
+        fs.writeFileSync(path.join(directory, 'page.delivery.json'), JSON.stringify(sidecar));
+        return result(passingCheck({ output, artifact: delivery.artifact, deliveryReceiptId: delivery.receiptId }));
+      },
+    });
+    const diagnostic = finalized.receipt.diagnostics[0];
+    const failsAtDelivery = name.startsWith('delivery ');
+    assert.equal(finalized.exitCode, code ? 1 : 0, label);
+    assert.equal(diagnostic?.code, code, label);
+    assert.deepEqual(stages, failsAtDelivery ? ['deliver'] : ['deliver', 'check'], label);
+    assert.equal(finalized.receipt.failedStage, failedStage, label);
+    if (code === 'finalize/final-artifact-mismatch') {
+      assert.equal(diagnostic.evidence.expectedInput, input, label);
+      assert.equal(diagnostic.evidence.currentInput, sidecar.input, label);
+      assert.deepEqual(diagnostic.evidence.expectedSpecification, artifactIdentity(source), label);
+      assert.deepEqual(diagnostic.evidence.currentSpecification, sidecar.specification, label);
+      assert.equal(diagnostic.evidence.preparedEvidenceMatches, name !== 'sidecar dependencies', label);
+    }
+  }
+});
+
+test('public Explainer finalize binds a relative input through a symlinked directory', t => {
+  const directory = fs.realpathSync(workspace(t));
+  const drafts = path.join(directory, 'drafts');
+  fs.mkdirSync(drafts);
+  fs.copyFileSync(new URL('../archify/examples/delivery.explainer.json', import.meta.url), path.join(drafts, 'page.json'));
+  fs.symlinkSync(drafts, path.join(directory, 'linked'), 'junction');
+  const cli = fileURLToPath(new URL('../archify/bin/archify.mjs', import.meta.url));
+  const finalized = spawnSync(process.execPath, [
+    cli, 'finalize', 'explainer', './linked/page.json', 'page.html', '--quality', 'standard', '--json', '--no-update-notice',
+  ], { cwd: directory, encoding: 'utf8', timeout: 30000 });
+  assert.equal(finalized.status, 0, finalized.stderr || finalized.stdout);
+  const summary = JSON.parse(finalized.stdout);
+  assert.equal(summary.ok, true);
+  const receipt = JSON.parse(fs.readFileSync(summary.evidence.receipt, 'utf8'));
+  const sidecar = JSON.parse(fs.readFileSync(path.join(directory, 'page.delivery.json'), 'utf8'));
+  assert.equal(receipt.specification.path, path.join(directory, 'linked', 'page.json'));
+  assert.equal(sidecar.input, receipt.specification.path);
+  assert.deepEqual(sidecar.explainer, receipt.stages.deliver.receipt.explainer);
+});
+
 test('finalize rejects a final delivery sidecar whose type no longer matches the requested diagram', async t => {
   const directory = workspace(t);
   const input = path.join(directory, 'diagram.json');
@@ -1474,9 +1836,13 @@ test('compact review and repair guidance follow the mode and the failing diagnos
   const failure = (code) => compactFinalizeReceipt({
     ok: false, status: 'fail', failedStage: 'validate', type: 'architecture',
     diagnostics: [{ code, severity: 'error', message: code }],
-  }).nextAction.constraint;
-  assert.doesNotMatch(failure('composition/desktop-readability'), /architecture-layout-repair/);
-  assert.match(failure('composition/proper-crossing'), /architecture-layout-repair/);
+  });
+  assert.doesNotMatch(failure('composition/desktop-readability').nextAction.constraint, /architecture-layout-repair/);
+  assert.match(failure('composition/proper-crossing').nextAction.constraint, /architecture-layout-repair/);
+  const missing = failure('input/read');
+  assert.equal(missing.diagnostics[0].code, 'input/read');
+  assert.equal(missing.nextAction, undefined, 'an unreadable file cannot be edited in place');
+  assert.equal(failure('input/json-parse').nextAction.action, 'edit-in-place');
 });
 
 function rangeDraft() {
@@ -1515,6 +1881,28 @@ test('finalize narrows only the source end_line and completes every gate once on
   assert.equal(finalized.summary.autoRepair.outcome, 'applied');
   assert.deepEqual(finalized.summary.autoRepair.sourceRanges, [{ path: '/components/0/sources/0', endLine: [99, 3] }]);
   assert.deepEqual(finalized.receipt.specification, { path: input, ...artifactIdentity(fs.readFileSync(input)) });
+});
+
+test('finalize reports an out-of-range citation without editing a hash-bound candidate', async t => {
+  const directory = workspace(t);
+  const input = path.join(directory, 'candidate.json');
+  const original = rangeDraft();
+  fs.writeFileSync(input, original);
+  const stages = [];
+  const finalized = await runFinalize({
+    cliPath: '/fake/archify.mjs', type: 'architecture', input, output: path.join(directory, 'diagram.html'),
+    candidateSha256: createHash('sha256').update(original).digest('hex'),
+    runCommand: ({ stage }) => {
+      stages.push(stage);
+      return result({ ok: false, command: 'deliver', stage: 'input', diagnostics: [rangeDiagnostic()] }, 1);
+    },
+  });
+  assert.equal(finalized.exitCode, 1);
+  assert.deepEqual(stages, ['deliver']);
+  assert.equal(finalized.summary.diagnostics[0].code, 'repository-evidence/line-out-of-range');
+  assert.equal(finalized.summary.autoRepair, undefined);
+  assert.equal(finalized.summary.nextAction, undefined);
+  assert.equal(fs.readFileSync(input, 'utf8'), original);
 });
 
 test('finalize preserves noncanonical source candidates byte for byte without retrying', async t => {

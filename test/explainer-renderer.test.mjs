@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { Script } from 'node:vm';
 import { parse } from 'parse5';
 import { renderExplainer } from '../archify/explainer/render.mjs';
+import { parseExplainer } from '../archify/explainer/parse.mjs';
 import { computeExplainerRevision } from '../archify/explainer/revision.mjs';
 import { unpackPageBundle } from '../archify/explainer/page-bundle.mjs';
 import { scanHtml } from '../archify/explainer/check.mjs';
@@ -34,6 +35,19 @@ function fixture() {
 }
 const resources = () => ({preparedSources:{sources:{'code-source':{...source,revision:'abc123',text:'const value = "<actual>";\nreturn value;'},external:{title:'External',url:'https://example.org'},example:{title:'Example'},inference:{title:'Inference',text:'This is an inference'},measurement:{title:'Measured',text:'3 ms',method:'One local sample'}},assets:{image:{dataUrl:'data:image/png;base64,iVBORw0KGgo=',sha256:'asset-hash',bytes:8,mime:'image/png'}},dependencies:[]},preparedDiagrams:{diagrams:{'native-diagram':diagram},dependencies:[]}});
 
+test('Markdown feedback_links=false removes feedback links from the rendered Explainer', () => {
+  const source = '# Title\n\nAnswer.\n\n@meta locale=en\n\n## Why?\n\nDetails.';
+  const withoutFeedback = source.replace('@meta locale=en', '@meta locale=en feedback_links=false');
+  const parsed = parseExplainer(withoutFeedback);
+  assert.ok(parsed.document, JSON.stringify(parsed.diagnostics));
+  assert.equal(parsed.document.meta.feedback_links, false);
+  const feedbackLink = /<a\b[^>]*href="https:\/\/github\.com\/tt-a1i\/archify\/issues\/new\/choose"/;
+  assert.match(renderExplainer(parseExplainer(source).document), feedbackLink);
+  const html = renderExplainer(parsed.document);
+  assert.doesNotMatch(html, feedbackLink);
+  assert.doesNotMatch(html, /<(?:details|a)\b[^>]*(?:data-feedback-menu|class="colophon-star")/);
+});
+
 test('renderer: every shape remains statically readable and authored text cannot become markup',()=>{
   const html = renderExplainer(fixture(),resources()); const tree = parse(html);
   assert.ok(Buffer.byteLength(html.slice(0, html.indexOf('<meta charset='))) < 1024, 'charset must precede the software notices');
@@ -55,14 +69,14 @@ test('renderer: every shape remains statically readable and authored text cannot
   assert.equal(all(tree,node=>attr(node,'id')).length,new Set(all(tree,node=>attr(node,'id')).map(node=>attr(node,'id'))).size);
 });
 
-test('renderer: canonical input, draft, child bytes and prepared bundle survive script-breaking contents',()=>{
+test('renderer: canonical input, draft hash, child bytes and prepared bundle survive script-breaking contents',()=>{
   const input = fixture(); input.meta.title = '`</script><script>injected</script>`';
   const draft = '# draft\n</script>\n& literal text';
   const bundle = {sourceText:draft,document:input,...resources(),dependencies:[],digest:'prepared-digest'};
   const tree = parse(renderExplainer(input,{...resources(),sourceText:draft,preparedBundle:bundle}));
   assert.deepEqual(payload(tree,'archify-explainer-prepared').document,input);
-  assert.equal(payload(tree,'archify-explainer-prepared').sourceText,draft);
-  assert.deepEqual(payload(tree,'archify-explainer-prepared'),bundle);
+  assert.equal(payload(tree,'archify-explainer-prepared').sourceText, undefined);
+  assert.equal(payload(tree,'archify-explainer-prepared').draftOmitted, true);
   assert.equal(payload(tree,'archify-explainer-prepared').preparedDiagrams.diagrams['native-diagram'].html,nativeHtml);
   const manifest = payload(tree,'explainer-manifest');
   assert.equal(manifest.sourceSha256,sha(draft));
@@ -237,11 +251,11 @@ test('renderer: shared pages omit disposable native checker filenames but retain
 });
 
 
-test('renderer: manifest warnings use the same portable locations as the prepared bundle',()=>{
+test('renderer: diagnostics are omitted from the shared manifest and payload',()=>{
   const diagnostics=[{code:'writing/test',severity:'warning',subject:{input:'/author/draft.md',output:'/published/page.html'}}];
   const tree=parse(renderExplainer(fixture(),{...resources(),diagnostics,sourcePath:'/author/draft.md',pageDirectory:'/published'}));
   const frozen=payload(tree,'archify-explainer-prepared'),manifest=JSON.parse(text(find(tree,'explainer-manifest')));
-  assert.deepEqual(manifest.diagnostics,frozen.diagnostics);assert.equal(manifest.diagnostics[0].subject.input.replaceAll('\\','/'),'../author/draft.md');
+  assert.equal(frozen.diagnostics, undefined); assert.equal(manifest.diagnostics, undefined); assert.ok(!JSON.stringify(frozen).includes('/author/draft.md')); assert.ok(!JSON.stringify(manifest).includes('/author/draft.md'));
 });
 
 test('renderer: Windows cross-volume source locations are omitted instead of exposed',()=>{
@@ -250,7 +264,7 @@ test('renderer: Windows cross-volume source locations are omitted instead of exp
   const preparedBundle={...prepared,document,sourceText,diagnostics,sourcePath:'D:\\author\\draft.md',baseDir:'D:\\author',dependencies:[{kind:'image',id:'image',path:'D:\\author\\example.png'}]};
   const tree=parse(renderExplainer(document,{...prepared,sourceText,preparedBundle,diagnostics,pageDirectory:'C:\\published'}));
   const frozen=payload(tree,'archify-explainer-prepared'),manifest=JSON.parse(text(find(tree,'explainer-manifest')));
-  assert.equal(frozen.sourcePath,null);assert.equal(frozen.baseDir,null);assert.equal(frozen.dependencies[0].path,null);assert.equal(manifest.diagnostics[0].subject.input,null);
+  assert.equal(frozen.sourcePath,undefined);assert.equal(frozen.baseDir,null);assert.equal(frozen.dependencies[0].path,null);assert.equal(manifest.diagnostics,undefined);
 });
 
 
